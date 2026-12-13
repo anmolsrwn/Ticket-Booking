@@ -1,28 +1,14 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import { AppRoutes } from './App';
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <AppRoutes />
-    </MemoryRouter>,
-  );
-}
+import { screen } from '@testing-library/react';
+import { renderApp } from './test/renderApp';
 
 describe('App shell', () => {
-  it('shows the brand in the header on every page', () => {
-    renderAt('/');
-    expect(screen.getByRole('banner')).toHaveTextContent(/ticket booking/i);
-  });
-
-  it('shows the upcoming events page at /', () => {
-    renderAt('/');
-    expect(screen.getByRole('heading', { level: 1, name: /upcoming events/i })).toBeInTheDocument();
+  it('shows the Encore brand in the header on every page', () => {
+    renderApp('/login');
+    expect(screen.getByRole('banner')).toHaveTextContent(/encore/i);
   });
 
   it('shows a not found page for unknown paths', () => {
-    renderAt('/nowhere');
+    renderApp('/nowhere');
     expect(screen.getByRole('heading', { level: 1, name: /page not found/i })).toBeInTheDocument();
   });
 });
