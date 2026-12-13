@@ -28,6 +28,8 @@ export interface EventInput {
 
 /** Search filters after validation. Every filter is optional. */
 export interface EventFilters {
+  /** Free text matched against the name, the venue or the category. */
+  text?: string;
   name?: string;
   venue?: string;
   category?: Category;

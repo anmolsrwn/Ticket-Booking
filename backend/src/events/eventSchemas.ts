@@ -57,6 +57,7 @@ const optionalText = z.string().trim().min(1).optional();
 /** Query string for GET /api/events/search. */
 export const searchQuerySchema = z
   .object({
+    q: optionalText,
     name: optionalText,
     venue: optionalText,
     category: z.enum(CATEGORIES, { error: `Category must be one of: ${CATEGORIES.join(', ')}` }).optional(),
@@ -73,7 +74,8 @@ export const searchQuerySchema = z
     message: 'minPrice must not be above maxPrice',
     path: ['minPrice'],
   })
-  .transform(({ name, venue, category, from, to, minPrice, maxPrice }) => ({
+  .transform(({ q, name, venue, category, from, to, minPrice, maxPrice }) => ({
+    text: q,
     name,
     venue,
     category,

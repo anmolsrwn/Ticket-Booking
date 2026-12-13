@@ -156,6 +156,7 @@ Query parameters, all optional:
 
 | Param      | Meaning                                         |
 | ---------- | ----------------------------------------------- |
+| `q`        | Free text matched (partial, case-insensitive) against the name, venue or category; also matches a category named inside the text, e.g. `rock concerts` |
 | `name`     | Partial, case-insensitive match                 |
 | `venue`    | Partial, case-insensitive match                 |
 | `category` | One of the `Category` values                    |

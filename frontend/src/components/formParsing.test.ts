@@ -57,7 +57,7 @@ describe('toEventInput', () => {
 });
 
 describe('toSearch', () => {
-  const empty = { name: '', venue: '', category: '', from: '', to: '', minPrice: '', maxPrice: '' };
+  const empty = { q: '', from: '', to: '', minPrice: '', maxPrice: '' };
 
   it('returns an empty search for an empty form', () => {
     expect(toSearch(empty)).toEqual({ search: {} });
@@ -65,9 +65,9 @@ describe('toSearch', () => {
 
   it('includes only filled-in fields, with prices in cents', () => {
     expect(
-      toSearch({ ...empty, name: ' rock ', venue: ' arena ', category: 'concert', from: '2030-01-01', to: '2030-02-01', minPrice: '10', maxPrice: '25.50' }),
+      toSearch({ ...empty, q: ' rock ', from: '2030-01-01', to: '2030-02-01', minPrice: '10', maxPrice: '25.50' }),
     ).toEqual({
-      search: { name: 'rock', venue: 'arena', category: 'concert', from: '2030-01-01', to: '2030-02-01', minPrice: 1000, maxPrice: 2550 },
+      search: { q: 'rock', from: '2030-01-01', to: '2030-02-01', minPrice: 1000, maxPrice: 2550 },
     });
   });
 

@@ -69,7 +69,7 @@ export function EventsPage({ showAll = false, category = null }: { showAll?: boo
             <h1 className="text-5xl font-semibold sm:text-7xl">{CATEGORY_TITLES[category]}</h1>
             <p className="mt-3 max-w-xl text-lg text-neutral-300">{CATEGORY_BLURBS[category]}</p>
           </div>
-          <SearchForm key={category} initial={null} hideCategory onSearch={runSearch} onClear={clearSearch} />
+          <SearchForm key={category} initial={null} onSearch={runSearch} onClear={clearSearch} />
         </div>
       ) : (
       <>
@@ -80,14 +80,15 @@ export function EventsPage({ showAll = false, category = null }: { showAll?: boo
         </div>
         <SearchForm initial={search} onSearch={runSearch} onClear={clearSearch} />
       </div>
-      <div className="space-y-4">
-        <CategoryTiles />
-        {!showAll && (
+      {/* The type rows are the front page's way in; the events page goes straight to the list. */}
+      {!showAll && (
+        <div className="space-y-4">
+          <CategoryTiles />
           <Link to="/events" className="inline-block text-sm font-medium text-neutral-400 hover:text-white">
             Browse all events →
           </Link>
-        )}
-      </div>
+        </div>
+      )}
       </>
       )}
       {listing && (

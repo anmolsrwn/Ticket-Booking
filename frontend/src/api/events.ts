@@ -2,6 +2,8 @@ import type { AuthedRequest } from './client';
 import type { Category, Event } from './types';
 
 export interface EventSearch {
+  /** One search box: matched against the name, venue or type. */
+  q?: string;
   name?: string;
   venue?: string;
   category?: Category;

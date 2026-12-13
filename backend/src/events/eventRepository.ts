@@ -57,6 +57,14 @@ export const eventRepository = {
       conditions.push(sql.replace('?', `$${values.length}`));
     };
 
+    if (filters.text) {
+      // Matches the name, venue or category, or a category named in the text ("rock concerts").
+      values.push(likePattern(filters.text), filters.text);
+      const [pattern, text] = [`$${values.length - 1}`, `$${values.length}`];
+      conditions.push(
+        `(name ILIKE ${pattern} OR venue ILIKE ${pattern} OR category::text ILIKE ${pattern} OR ${text}::text ILIKE '%' || category::text || '%')`,
+      );
+    }
     if (filters.name) add('name ILIKE ?', likePattern(filters.name));
     if (filters.venue) add('venue ILIKE ?', likePattern(filters.venue));
     if (filters.category) add('category = ?', filters.category);

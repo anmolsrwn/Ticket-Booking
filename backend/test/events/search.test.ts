@@ -40,6 +40,27 @@ beforeAll(async () => {
 });
 afterAll(closeDatabase);
 
+describe('GET /api/events/search with q (one search box)', () => {
+  it.each([
+    ['a word in the name', 'hamlet', ['HAMLET']],
+    ['part of the venue', 'expo', ['DEVCONF']],
+    ['a category', 'sports', ['DERBY']],
+    ['a category inside other words', 'theatre shows', ['HAMLET']],
+    ['the plural of a category', 'concerts', ['ROCK']],
+    ['text shared by a name and a venue', 'city', ['ROCK', 'DERBY']],
+  ])('finds events by %s', async (_label, q, codes) => {
+    expect(await searchCodes({ q })).toEqual(codes);
+  });
+
+  it('matches nothing for unknown text', async () => {
+    expect(await searchCodes({ q: 'opera' })).toEqual([]);
+  });
+
+  it('combines with the other filters', async () => {
+    expect(await searchCodes({ q: 'city', maxPrice: '4000' })).toEqual(['DERBY']);
+  });
+});
+
 describe('GET /api/events/search', () => {
   it('requires a token', async () => {
     const response = await request(app).get('/api/events/search');

@@ -98,44 +98,44 @@ describe('upcoming events', () => {
   });
 });
 
+const searchBox = () => screen.getByLabelText(/^search$/i);
+const openFilters = () => userEvent.click(screen.getByRole('button', { name: /filters/i }));
+
 describe('searching events', () => {
-  it('sends every filled field, with prices in cents, and shows the matches', async () => {
+  it('has one search box, with dates and prices behind Filters', async () => {
+    mockList([rock]);
+    renderApp('/events');
+    await screen.findByRole('article', { name: 'Rock Night' });
+
+    expect(searchBox()).toBeInTheDocument();
+    expect(screen.queryByLabelText(/venue/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/category/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/min price/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /filters/i })).toHaveAttribute('aria-expanded', 'false');
+
+    await openFilters();
+    expect(screen.getByRole('button', { name: /filters/i })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText(/^from/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/max price/i)).toBeInTheDocument();
+  });
+
+  it('sends the search text and every filter, with prices in cents, and shows the matches', async () => {
     mockList([rock, summit]);
     const queries = mockSearch([rock]);
     renderApp('/events');
     await screen.findByRole('article', { name: 'Dev Summit' });
 
-    await userEvent.type(screen.getByLabelText(/^name/i), 'rock');
-    await userEvent.selectOptions(screen.getByLabelText(/category/i), 'concert');
+    await userEvent.type(searchBox(), '  concerts ');
+    await openFilters();
     await userEvent.type(screen.getByLabelText(/^from/i), '2099-03-01');
     await userEvent.type(screen.getByLabelText(/^to/i), '2099-03-31');
     await userEvent.type(screen.getByLabelText(/min price/i), '10');
     await userEvent.type(screen.getByLabelText(/max price/i), '49.99');
-    await userEvent.click(screen.getByRole('button', { name: /search/i }));
+    await userEvent.click(screen.getByRole('button', { name: /^search$/i }));
 
     await waitFor(() => expect(screen.queryByRole('article', { name: 'Dev Summit' })).not.toBeInTheDocument());
     expect(card('Rock Night')).toBeInTheDocument();
-    expect(Object.fromEntries(queries[0])).toEqual({
-      name: 'rock',
-      category: 'concert',
-      from: '2099-03-01',
-      to: '2099-03-31',
-      minPrice: '1000',
-      maxPrice: '4999',
-    });
-  });
-
-  it('searches by venue alone', async () => {
-    mockList([rock]);
-    const queries = mockSearch([rock]);
-    renderApp('/events');
-    await screen.findByRole('article', { name: 'Rock Night' });
-
-    await userEvent.type(screen.getByLabelText(/venue/i), '  arena ');
-    await userEvent.click(screen.getByRole('button', { name: /search/i }));
-
-    await waitFor(() => expect(queries).toHaveLength(1));
-    expect(Object.fromEntries(queries[0])).toEqual({ venue: 'arena' });
+    expect(Object.fromEntries(queries[0])).toEqual({ q: 'concerts', from: '2099-03-01', to: '2099-03-31', minPrice: '1000', maxPrice: '4999' });
   });
 
   it('says when nothing matches', async () => {
@@ -144,19 +144,21 @@ describe('searching events', () => {
     renderApp('/events');
     await screen.findByRole('article', { name: 'Rock Night' });
 
-    await userEvent.type(screen.getByLabelText(/^name/i), 'opera');
-    await userEvent.click(screen.getByRole('button', { name: /search/i }));
+    await userEvent.type(searchBox(), 'opera');
+    await userEvent.click(screen.getByRole('button', { name: /^search$/i }));
 
     expect(await screen.findByText(/no events match your search/i)).toBeInTheDocument();
   });
 
-  it('checks prices and ranges before searching', async () => {
+  it('checks prices and ranges before searching, opening the filters to show what is wrong', async () => {
     mockList([rock]);
     renderApp('/events');
     await screen.findByRole('article', { name: 'Rock Night' });
 
+    await openFilters();
     await userEvent.type(screen.getByLabelText(/min price/i), 'abc');
-    await userEvent.click(screen.getByRole('button', { name: /search/i }));
+    await openFilters();
+    await userEvent.click(screen.getByRole('button', { name: /^search$/i }));
     expect(screen.getByText(/enter a price like 25 or 25\.50/i)).toBeInTheDocument();
 
     await userEvent.clear(screen.getByLabelText(/min price/i));
@@ -164,7 +166,7 @@ describe('searching events', () => {
     await userEvent.type(screen.getByLabelText(/max price/i), '10');
     await userEvent.type(screen.getByLabelText(/^from/i), '2099-05-01');
     await userEvent.type(screen.getByLabelText(/^to/i), '2099-04-01');
-    await userEvent.click(screen.getByRole('button', { name: /search/i }));
+    await userEvent.click(screen.getByRole('button', { name: /^search$/i }));
     expect(screen.getByText(/max price must be at least the min price/i)).toBeInTheDocument();
     expect(screen.getByText(/end date must be on or after the start date/i)).toBeInTheDocument();
   });
@@ -179,26 +181,26 @@ describe('searching events', () => {
     renderApp('/events');
     await screen.findByRole('article', { name: 'Rock Night' });
 
-    await userEvent.type(screen.getByLabelText(/^name/i), 'x');
-    await userEvent.click(screen.getByRole('button', { name: /search/i }));
+    await userEvent.type(searchBox(), 'x');
+    await userEvent.click(screen.getByRole('button', { name: /^search$/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid search');
   });
 
-  it('clears the filters and shows all upcoming events again', async () => {
+  it('clears the search and shows all upcoming events again', async () => {
     mockList([rock, summit]);
     mockSearch([rock]);
     renderApp('/events');
     await screen.findByRole('article', { name: 'Dev Summit' });
 
-    await userEvent.type(screen.getByLabelText(/^name/i), 'rock');
-    await userEvent.click(screen.getByRole('button', { name: /search/i }));
+    await userEvent.type(searchBox(), 'rock');
+    await userEvent.click(screen.getByRole('button', { name: /^search$/i }));
     await waitFor(() => expect(screen.queryByRole('article', { name: 'Dev Summit' })).not.toBeInTheDocument());
 
     await userEvent.click(screen.getByRole('button', { name: /clear/i }));
 
     expect(await screen.findByRole('article', { name: 'Dev Summit' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/^name/i)).toHaveValue('');
+    expect(searchBox()).toHaveValue('');
   });
 });
 
@@ -224,14 +226,15 @@ describe('front page', () => {
     const queries = mockSearch([rock]);
     renderApp('/');
 
-    await userEvent.type(screen.getByLabelText(/^name/i), 'rock');
+    await userEvent.type(searchBox(), 'rock');
+    await openFilters();
     await userEvent.type(screen.getByLabelText(/min price/i), '12.5');
-    await userEvent.click(screen.getByRole('button', { name: /search/i }));
+    await userEvent.click(screen.getByRole('button', { name: /^search$/i }));
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Search results' })).toBeInTheDocument();
     expect(await screen.findByRole('article', { name: 'Rock Night' })).toBeInTheDocument();
-    expect(Object.fromEntries(queries[0])).toEqual({ name: 'rock', minPrice: '1250' });
-    expect(screen.getByLabelText(/^name/i)).toHaveValue('rock');
+    expect(Object.fromEntries(queries[0])).toEqual({ q: 'rock', minPrice: '1250' });
+    expect(searchBox()).toHaveValue('rock');
     expect(screen.getByLabelText(/min price/i)).toHaveValue('12.5');
     expect(screen.queryByRole('link', { name: /browse all events/i })).not.toBeInTheDocument();
   });
@@ -263,7 +266,6 @@ describe('browsing by type', () => {
     expect(await screen.findByRole('article', { name: 'Cup Final' })).toBeInTheDocument();
     expect(Object.fromEntries(queries[0])).toEqual({ category: 'sports' });
     expect(screen.queryByRole('navigation', { name: /browse by type/i })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/category/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /all types/i })).toHaveAttribute('href', '/');
   });
 
@@ -272,10 +274,10 @@ describe('browsing by type', () => {
     renderApp('/category/conference');
     await screen.findByRole('article', { name: 'Dev Summit' });
 
-    await userEvent.type(screen.getByLabelText(/venue/i), 'expo');
-    await userEvent.click(screen.getByRole('button', { name: /search/i }));
+    await userEvent.type(searchBox(), 'expo');
+    await userEvent.click(screen.getByRole('button', { name: /^search$/i }));
     expect(await screen.findByRole('heading', { level: 2, name: 'Search results' })).toBeInTheDocument();
-    await waitFor(() => expect(Object.fromEntries(queries[1])).toEqual({ venue: 'expo', category: 'conference' }));
+    await waitFor(() => expect(Object.fromEntries(queries[1])).toEqual({ q: 'expo', category: 'conference' }));
 
     await userEvent.click(screen.getByRole('button', { name: /clear/i }));
     expect(await screen.findByRole('heading', { level: 2, name: 'Upcoming conferences' })).toBeInTheDocument();
