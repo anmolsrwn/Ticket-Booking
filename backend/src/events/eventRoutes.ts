@@ -20,14 +20,14 @@ eventRouter.post('/', requireAdmin, async (req, res) => {
 });
 
 eventRouter.put('/:id', requireAdmin, async (req, res) => {
-  res.json({ event: await events.replaceEvent(req.params.id as string, req.body) });
+  res.json({ event: await events.replaceEvent(req.params.id, req.body) });
 });
 
 eventRouter.delete('/:id', requireAdmin, async (req, res) => {
-  await events.deleteEvent(req.params.id as string);
+  await events.deleteEvent(req.params.id);
   res.status(204).end();
 });
 
 eventRouter.post('/:id/add-seats', requireAdmin, async (req, res) => {
-  res.json({ event: await events.addSeats(req.params.id as string, req.body) });
+  res.json({ event: await events.addSeats(req.params.id, req.body) });
 });
