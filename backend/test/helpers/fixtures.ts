@@ -74,7 +74,7 @@ export async function insertBooking(input: {
   const status = input.status ?? 'confirmed';
   const { rows } = await pool.query<{ id: string }>(
     `INSERT INTO bookings (user_id, event_id, tickets, unit_price_cents, total_price_cents, status, cancelled_at)
-     VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $6 = 'cancelled' THEN now() END) RETURNING id`,
+     VALUES ($1, $2, $3, $4, $5, $6::booking_status, CASE WHEN $6::booking_status = 'cancelled' THEN now() END) RETURNING id`,
     [input.userId, input.eventId, tickets, unit, tickets * unit, status],
   );
   return rows[0].id;
