@@ -1,4 +1,5 @@
 import type { FormEvent, ReactNode } from 'react';
+import { GoogleSignIn } from '../auth/GoogleSignIn';
 import { Alert } from '../components/Alert';
 
 interface AuthFormProps {
@@ -7,12 +8,14 @@ interface AuthFormProps {
   busy: boolean;
   error: string | null;
   onSubmit(): void;
+  /** Shows a Google sign-in failure in the form's alert. */
+  onGoogleError(message: string): void;
   footer: ReactNode;
   children: ReactNode;
 }
 
 /** Card layout shared by the login and register pages. */
-export function AuthForm({ title, submitLabel, busy, error, onSubmit, footer, children }: AuthFormProps) {
+export function AuthForm({ title, submitLabel, busy, error, onSubmit, onGoogleError, footer, children }: AuthFormProps) {
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     onSubmit();
@@ -31,6 +34,7 @@ export function AuthForm({ title, submitLabel, busy, error, onSubmit, footer, ch
           {busy ? 'Please wait…' : submitLabel}
         </button>
       </form>
+      <GoogleSignIn onError={onGoogleError} />
       <p className="mt-4 text-center text-sm text-slate-600">{footer}</p>
     </section>
   );

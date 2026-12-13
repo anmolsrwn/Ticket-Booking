@@ -8,6 +8,8 @@ interface AuthValue {
   user: User | null;
   login(email: string, password: string): Promise<void>;
   register(name: string, email: string, password: string): Promise<void>;
+  /** Logs in with the ID token from Google's button. */
+  loginWithGoogle(credential: string): Promise<void>;
   logout(): void;
   /** Calls a protected route with the session token. Logs out if the server rejects the token. */
   request: AuthedRequest;
@@ -43,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: session?.user ?? null,
       login: async (email, password) => update(await authApi.login(email, password)),
       register: async (name, email, password) => update(await authApi.register(name, email, password)),
+      loginWithGoogle: async (credential) => update(await authApi.googleSignIn(credential)),
       logout,
       request,
     }),

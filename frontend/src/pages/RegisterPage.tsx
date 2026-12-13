@@ -43,6 +43,7 @@ export function RegisterPage() {
       busy={busy}
       error={error}
       onSubmit={submit}
+      onGoogleError={setError}
       footer={
         <>
           Already have an account?{' '}

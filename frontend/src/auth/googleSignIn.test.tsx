@@ -119,6 +119,17 @@ describe('Sign in with Google', () => {
     expect(await screen.findByRole('button', { name: /continue with google/i })).toBeInTheDocument();
   });
 
+  it('adds the script only once when moving between login and register while it loads', async () => {
+    const google = fakeGoogle();
+    renderApp('/login');
+    await userEvent.click(screen.getByRole('link', { name: /create an account/i }));
+
+    expect(document.querySelectorAll(`script[src="${GOOGLE_SCRIPT_SRC}"]`)).toHaveLength(1);
+    google.install();
+    act(() => googleScript()!.dispatchEvent(new Event('load')));
+    expect(await screen.findByRole('button', { name: /continue with google/i })).toBeInTheDocument();
+  });
+
   it("explains when Google's script cannot be loaded", async () => {
     renderApp('/login');
 
