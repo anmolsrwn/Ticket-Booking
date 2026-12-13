@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { login, register } from './authService';
+import { googleSignIn, login, register } from './authService';
 
 export const authRouter = Router();
 
@@ -9,4 +9,8 @@ authRouter.post('/register', async (req, res) => {
 
 authRouter.post('/login', async (req, res) => {
   res.json(await login(req.body));
+});
+
+authRouter.post('/google', async (req, res) => {
+  res.json(await googleSignIn(req.body));
 });

@@ -38,6 +38,7 @@ export function LoginPage() {
       busy={busy}
       error={error}
       onSubmit={submit}
+      onGoogleError={setError}
       footer={
         <>
           New to Encore?{' '}

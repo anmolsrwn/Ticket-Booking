@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { ApiError } from '../http/errors';
+import { config } from '../config';
 import { validate } from '../http/validate';
+import { verifyGoogleIdToken } from './google';
 import { hashPassword, verifyPassword } from './passwords';
 import { signToken } from './tokens';
 import type { User } from './types';
@@ -17,6 +19,10 @@ const registerSchema = z.object({
 const loginSchema = z.object({
   email,
   password: z.string().min(1, 'Password is required'),
+});
+
+const googleSchema = z.object({
+  credential: z.string().min(1, 'Google credential is required'),
 });
 
 export interface AuthResult {
@@ -49,5 +55,28 @@ export async function login(input: unknown): Promise<AuthResult> {
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
     throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
   }
+  return toResult(user);
+}
+
+/**
+ * Signs in with a Google ID token: verifies it with Google, then finds or
+ * creates the user. New Google users are always regular users.
+ */
+export async function googleSignIn(input: unknown): Promise<AuthResult> {
+  const clientId = config.googleClientId;
+  if (!clientId) throw new ApiError(503, 'GOOGLE_SIGN_IN_DISABLED', 'Sign in with Google is not set up on this server');
+  const { credential } = validate(googleSchema, input);
+
+  const profile = await verifyGoogleIdToken(credential, clientId);
+  if (!profile?.emailVerified) {
+    throw new ApiError(401, 'INVALID_GOOGLE_TOKEN', 'Google sign-in failed. Please try again.');
+  }
+  const address = profile.email.toLowerCase();
+  const user = await userRepository.findOrCreateGoogleUser({
+    googleSub: profile.sub,
+    email: address,
+    name: profile.name?.trim() || address.split('@')[0],
+  });
+  if (!user) throw new ApiError(409, 'EMAIL_TAKEN', 'This email is linked to a different Google account');
   return toResult(user);
 }

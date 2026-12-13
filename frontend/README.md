@@ -17,6 +17,20 @@ The Vite dev server proxies `/api` to `http://localhost:4000`, so no extra
 configuration is needed. Log in with the admin account from `npm run seed` to
 see the admin screens, or register a regular user.
 
+### Sign in with Google (optional)
+
+```bash
+cp .env.example .env.local   # then set VITE_GOOGLE_CLIENT_ID
+```
+
+`VITE_GOOGLE_CLIENT_ID` must be the same OAuth client ID as `GOOGLE_CLIENT_ID` in
+`backend/.env` (see the [backend README](../backend/README.md#sign-in-with-google)
+for creating one; add `http://localhost:5173` as an authorized JavaScript origin).
+When it is set, the login and register pages load Google Identity Services and show
+**Continue with Google** below the form. The ID token Google returns is posted to
+`/api/auth/google`, and the session is stored like a normal login. When it is not
+set, the button is hidden.
+
 ## Scripts
 
 | Command                 | What it does                                   |
@@ -33,8 +47,8 @@ see the admin screens, or register a regular user.
 
 | Route       | Who          | What                                                                   |
 | ----------- | ------------ | ---------------------------------------------------------------------- |
-| `/login`    | Visitors     | Log in; errors from the server are shown                               |
-| `/register` | Visitors     | Create an account (always a regular user) and log straight in          |
+| `/login`    | Visitors     | Log in with email and password, or Continue with Google                |
+| `/register` | Visitors     | Create an account (always a regular user) or use Google, and log in    |
 | `/`         | Logged in    | Upcoming events with search; Book opens the booking modal              |
 | `/bookings` | Logged in    | My bookings; Cancel shows only when the server says it is allowed      |
 | `/admin`    | Admins       | Create, edit and delete events, and add seats                          |
@@ -55,8 +69,8 @@ responsive: the nav wraps on phones and dialogs open as bottom sheets.
 
 ## Tests
 
-**97 tests in 9 files, all passing.** Coverage is 99.1% statements, 96.8% branches,
-98.5% functions and 99.7% lines (see the [frontend test report](../docs/frontend-test-report.md)).
+**107 tests in 10 files, all passing.** Coverage is 99.2% statements, 96.9% branches,
+98.6% functions and 99.8% lines (see the [frontend test report](../docs/frontend-test-report.md)).
 The suite fails if any coverage metric drops below 95%.
 
 Tests render the whole app with React Testing Library and drive it like a user

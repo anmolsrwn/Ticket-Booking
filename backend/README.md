@@ -34,6 +34,32 @@ Prerequisites: Node.js 22 or newer and PostgreSQL 14 or newer.
 New sign-ups are always regular users. The only way to get an admin is
 `npm run seed`, which creates or updates the account in `ADMIN_EMAIL`.
 
+## Sign in with Google
+
+`POST /api/auth/google` takes the ID token from Google's button, verifies it with
+`google-auth-library` against `GOOGLE_CLIENT_ID` (signature, expiry, issuer,
+audience), requires a verified email, and answers like login with the app's own
+JWT. The user is found by Google id, else an account with the same email is linked
+(keeping its role), else a new regular user with no password is created. Password
+login for a Google-only account fails with `INVALID_CREDENTIALS`.
+
+To turn it on, create a Google OAuth client ID:
+
+1. In the [Google Cloud console](https://console.cloud.google.com/apis/credentials),
+   create or pick a project and set up the OAuth consent screen (External, app name,
+   your email as support contact; add yourself as a test user while it is in Testing).
+2. Under **Credentials > Create credentials > OAuth client ID**, choose
+   **Web application**.
+3. Under **Authorized JavaScript origins** add `http://localhost:5173` (and
+   `http://localhost` too, which Google needs for local development). No
+   redirect URI is needed, because the button returns the token to the page.
+4. Copy the client ID (it ends in `.apps.googleusercontent.com`) into
+   `GOOGLE_CLIENT_ID` in `backend/.env` and `VITE_GOOGLE_CLIENT_ID` in
+   `frontend/.env.local`, then restart both dev servers.
+
+Leave `GOOGLE_CLIENT_ID` empty to switch it off (the route answers `503
+GOOGLE_SIGN_IN_DISABLED`). Tests never call Google: the token check is mocked.
+
 ## Environment variables
 
 `backend/.env` is loaded automatically (except under tests). See
@@ -50,6 +76,7 @@ New sign-ups are always regular users. The only way to get an admin is
 | `ADMIN_NAME`        | `Admin`                                                  | Used by `npm run seed`                  |
 | `ADMIN_EMAIL`       | none                                                     | Used by `npm run seed`                  |
 | `ADMIN_PASSWORD`    | none                                                     | Used by `npm run seed`, 8+ characters   |
+| `GOOGLE_CLIENT_ID`  | none (Google sign-in off)                                | OAuth client ID for Sign in with Google |
 
 ## Scripts
 
@@ -66,7 +93,7 @@ New sign-ups are always regular users. The only way to get an admin is
 
 ## Tests
 
-**181 tests in 16 suites, all passing, with 100% statement, branch, function and
+**204 tests in 18 suites, all passing, with 100% statement, branch, function and
 line coverage** (see the [backend test report](../docs/test-report/backend-test-report.md)).
 The suite fails if any coverage metric drops below 95%.
 

@@ -22,4 +22,6 @@ export const config = {
   jwtSecret: required('JWT_SECRET'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '24h',
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS ?? 10),
+  /** OAuth client ID from Google Cloud. Without it, Sign in with Google is switched off. */
+  googleClientId: process.env.GOOGLE_CLIENT_ID || undefined,
 };
