@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '../test/server';
@@ -45,7 +45,7 @@ describe('login', () => {
     expect(body).toEqual({ email: 'asha@example.com', password: 'secret123' });
     expect(screen.getByRole('banner')).toHaveTextContent('Asha');
     expect(JSON.parse(localStorage.getItem(SESSION_KEY)!)).toEqual({ user, token: TOKEN });
-    expect(seen.auth).toBe(`Bearer ${TOKEN}`);
+    await waitFor(() => expect(seen.auth).toBe(`Bearer ${TOKEN}`));
   });
 
   it('shows the server message when the credentials are wrong', async () => {
