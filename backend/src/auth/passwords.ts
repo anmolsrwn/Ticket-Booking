@@ -5,6 +5,7 @@ export function hashPassword(plain: string): Promise<string> {
   return bcrypt.hash(plain, config.bcryptRounds);
 }
 
-export function verifyPassword(plain: string, hash: string): Promise<boolean> {
-  return bcrypt.compare(plain, hash);
+/** False when there is no hash, as for accounts that only sign in with Google. */
+export async function verifyPassword(plain: string, hash: string | null): Promise<boolean> {
+  return hash !== null && bcrypt.compare(plain, hash);
 }
