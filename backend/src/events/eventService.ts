@@ -27,6 +27,14 @@ export function search(query: unknown): Promise<Event[]> {
   return eventRepository.findUpcoming(validate(searchQuerySchema, query, 'Invalid search parameters'));
 }
 
+/** One event by id, upcoming or not. */
+export async function getEvent(id: string): Promise<Event> {
+  assertUuid(id, eventNotFound);
+  const event = await eventRepository.findById(id);
+  if (!event) throw eventNotFound();
+  return event;
+}
+
 export function createEvent(body: unknown): Promise<Event> {
   const input = validate(eventInputSchema, body, 'Invalid event');
   return guardCode(() => eventRepository.create(input));

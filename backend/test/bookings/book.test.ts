@@ -41,6 +41,7 @@ describe('POST /api/events/:id/book', () => {
       bookedAt: expect.any(String),
       cancelledAt: null,
       canCancel: true,
+      attendee: null,
       event: {
         id: eventId,
         code: 'ROCK',
@@ -192,5 +193,59 @@ describe('POST /api/events/:id/book', () => {
       const { rows } = await pool.query('SELECT sum(tickets)::int AS sold FROM bookings');
       expect(rows[0].sold).toBe(5);
     });
+  });
+});
+
+describe('POST /api/events/:id/book with attendee details', () => {
+  const attendee = { name: 'Asha Rao', email: 'asha@example.com', phone: '+91 98765 43210' };
+
+  it('saves the attendee name, email and phone with the booking and returns them', async () => {
+    const eventId = await insertEvent({ seatsAvailable: 10 });
+
+    const response = await book(eventId, { tickets: 2, attendee });
+
+    expect(response.status).toBe(201);
+    expect(response.body.booking.attendee).toEqual(attendee);
+    const { rows } = await pool.query('SELECT attendee_name, attendee_email, attendee_phone FROM bookings');
+    expect(rows).toEqual([{ attendee_name: 'Asha Rao', attendee_email: 'asha@example.com', attendee_phone: '+91 98765 43210' }]);
+  });
+
+  it('trims the details and stores the email in lowercase', async () => {
+    const eventId = await insertEvent();
+
+    const response = await book(eventId, {
+      tickets: 1,
+      attendee: { name: '  Asha Rao ', email: ' Asha@Example.COM ', phone: ' 9876543210 ' },
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.booking.attendee).toEqual({ name: 'Asha Rao', email: 'asha@example.com', phone: '9876543210' });
+  });
+
+  it('shows the attendee in My bookings', async () => {
+    const eventId = await insertEvent();
+    await book(eventId, { tickets: 1, attendee });
+
+    const response = await request(app).get('/api/bookings/me').set('Authorization', user.auth);
+
+    expect(response.body.bookings[0].attendee).toEqual(attendee);
+  });
+
+  it.each([
+    ['a blank name', { ...attendee, name: '   ' }, 'attendee.name'],
+    ['a name over 100 characters', { ...attendee, name: 'a'.repeat(101) }, 'attendee.name'],
+    ['a bad email', { ...attendee, email: 'not-an-email' }, 'attendee.email'],
+    ['a phone with letters', { ...attendee, phone: '98765abcde' }, 'attendee.phone'],
+    ['a phone that is too short', { ...attendee, phone: '12345' }, 'attendee.phone'],
+    ['a missing phone', { name: attendee.name, email: attendee.email }, 'attendee.phone'],
+  ])('rejects %s and leaves seats unchanged', async (_label, details, field) => {
+    const eventId = await insertEvent({ seatsAvailable: 10 });
+
+    const response = await book(eventId, { tickets: 1, attendee: details });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    expect(response.body.error.details).toEqual(expect.arrayContaining([expect.objectContaining({ field })]));
+    expect(await seatsOf(eventId)).toBe(10);
   });
 });

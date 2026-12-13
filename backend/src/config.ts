@@ -24,4 +24,6 @@ export const config = {
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS ?? 10),
   /** OAuth client ID from Google Cloud. Without it, Sign in with Google is switched off. */
   googleClientId: process.env.GOOGLE_CLIENT_ID || undefined,
+  /** Built website to serve alongside the API (relative to backend/), e.g. ../frontend/dist. */
+  staticDir: process.env.STATIC_DIR ? path.resolve(__dirname, '..', process.env.STATIC_DIR) : undefined,
 };

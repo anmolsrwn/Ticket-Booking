@@ -45,6 +45,7 @@ describe('login', () => {
     expect(body).toEqual({ email: 'asha@example.com', password: 'secret123' });
     expect(screen.getByRole('banner')).toHaveTextContent('Asha');
     expect(JSON.parse(localStorage.getItem(SESSION_KEY)!)).toEqual({ user, token: TOKEN });
+    await userEvent.click(screen.getByRole('link', { name: /browse all events/i }));
     await waitFor(() => expect(seen.auth).toBe(`Bearer ${TOKEN}`));
   });
 
@@ -90,6 +91,19 @@ describe('login', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /upcoming events/i })).toBeInTheDocument();
   });
 
+  it('lands on the front page after logging in, even if a different page was open before', async () => {
+    server.use(http.post('/api/auth/login', () => HttpResponse.json({ token: TOKEN, user: makeUser() })));
+    renderApp('/bookings');
+    await screen.findByRole('heading', { name: /log in/i });
+
+    await userEvent.type(screen.getByLabelText(/email/i), 'asha@example.com');
+    await userEvent.type(screen.getByLabelText(/password/i), 'secret-pass');
+    await userEvent.click(screen.getByRole('button', { name: /log in/i }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: /upcoming events/i })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: /browse by type/i })).toBeInTheDocument();
+  });
+
   it('sends a logged in user from the login page to events', async () => {
     signIn(user);
     mockEvents();
@@ -115,7 +129,7 @@ describe('login', () => {
         HttpResponse.json(apiError('UNAUTHENTICATED', 'Token expired'), { status: 401 }),
       ),
     );
-    renderApp('/');
+    renderApp('/events');
 
     expect(await screen.findByRole('heading', { level: 1, name: /log in/i })).toBeInTheDocument();
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();

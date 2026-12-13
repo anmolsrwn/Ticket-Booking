@@ -112,6 +112,21 @@ cd backend && npm test    # needs Postgres; uses booking_test and migrates it it
 cd frontend && npm test   # no backend needed; the API is mocked with MSW
 ```
 
+## Deploying to Render
+
+`render.yaml` is a Render Blueprint. It creates a free Postgres database and one web
+service that runs the API and serves the built website from the same address.
+
+1. In the Render dashboard choose **New > Blueprint** and pick this repository and branch.
+2. Enter an `ADMIN_PASSWORD` (8+ characters) when asked, then apply.
+3. On each start the service applies migrations, creates the admin account
+   (`admin@example.com`) and adds the sample events (`npm run seed:demo`, skips existing ones).
+
+To turn on Sign in with Google, add `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID` to the
+service and add the site's address as an authorised JavaScript origin in Google Cloud.
+Render's free database expires after 30 days, and a free service sleeps when idle, so
+the first visit after a while takes about a minute.
+
 ## Tests
 
 | Suite    | Tests | Statements | Branches | Functions | Lines | Report |

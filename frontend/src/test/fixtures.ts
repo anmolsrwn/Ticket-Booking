@@ -34,6 +34,7 @@ export function makeBooking(overrides: Partial<Booking> = {}): Booking {
     bookedAt: '2026-12-10T10:00:00.000Z',
     cancelledAt: null,
     canCancel: true,
+    attendee: null,
     event: { id: event.id, code: event.code, name: event.name, venue: event.venue, category: event.category, startsAt: event.startsAt },
     ...overrides,
   };

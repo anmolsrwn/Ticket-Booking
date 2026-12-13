@@ -32,13 +32,31 @@ export function toSearch(fields: Fields): { search: EventSearch } | { errors: Er
   return { search };
 }
 
+/** The form fields for a search, e.g. one made on the front page or a category tile. */
+function toFields(search: EventSearch | null): Fields {
+  const price = (cents?: number) => (cents == null ? '' : String(cents / 100));
+  return {
+    name: search?.name ?? '',
+    venue: search?.venue ?? '',
+    category: search?.category ?? '',
+    from: search?.from ?? '',
+    to: search?.to ?? '',
+    minPrice: price(search?.minPrice),
+    maxPrice: price(search?.maxPrice),
+  };
+}
+
 interface SearchFormProps {
+  /** The search to start with. */
+  initial?: EventSearch | null;
+  /** Leave out the category filter, on a page that is already for one category. */
+  hideCategory?: boolean;
   onSearch(search: EventSearch): void;
   onClear(): void;
 }
 
-export function SearchForm({ onSearch, onClear }: SearchFormProps) {
-  const [fields, setFields] = useState<Fields>(EMPTY);
+export function SearchForm({ initial = null, hideCategory = false, onSearch, onClear }: SearchFormProps) {
+  const [fields, setFields] = useState<Fields>(() => toFields(initial));
   const [errors, setErrors] = useState<Errors>({});
 
   const set = (key: keyof Fields) => (e: { target: { value: string } }) => setFields((f) => ({ ...f, [key]: e.target.value }));
@@ -58,30 +76,32 @@ export function SearchForm({ onSearch, onClear }: SearchFormProps) {
   }
 
   return (
-    <form role="search" aria-label="Search events" noValidate onSubmit={submit} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <FormField label="Name" value={fields.name} onChange={set('name')} placeholder="e.g. Rock Night" />
-        <FormField label="Venue" value={fields.venue} onChange={set('venue')} placeholder="e.g. City Arena" />
-        <SelectField
-          label="Category"
-          value={fields.category}
-          onChange={set('category')}
-          options={[{ value: '', label: 'Any category' }, ...CATEGORIES.map((c) => ({ value: c, label: c }))]}
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <FormField label="Min price" inputMode="decimal" value={fields.minPrice} error={errors.minPrice} onChange={set('minPrice')} />
-          <FormField label="Max price" inputMode="decimal" value={fields.maxPrice} error={errors.maxPrice} onChange={set('maxPrice')} />
-        </div>
-        <FormField label="From" type="date" value={fields.from} error={errors.from} onChange={set('from')} />
-        <FormField label="To" type="date" value={fields.to} error={errors.to} onChange={set('to')} />
-        <div className="flex items-end gap-2 sm:col-span-2">
-          <button type="submit" className="flex-1 rounded-md sm:flex-none bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+    <form role="search" aria-label="Search events" noValidate onSubmit={submit} className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <FormField className="flex-1" label="Name" value={fields.name} onChange={set('name')} placeholder="Search by event name, like Rock Night" />
+        <div className="flex gap-2">
+          <button type="submit" className="flex-1 rounded-full bg-white px-6 py-2.5 text-sm font-medium text-black hover:bg-white/85 sm:flex-none">
             Search
           </button>
-          <button type="button" onClick={clear} className="flex-1 rounded-md sm:flex-none border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">
+          <button type="button" onClick={clear} className="flex-1 rounded-full bg-white/10 px-6 py-2.5 text-sm font-medium hover:bg-white/15 sm:flex-none">
             Clear
           </button>
         </div>
+      </div>
+      <div className={`grid grid-cols-2 gap-3 border-t border-white/10 pt-4 md:grid-cols-3 ${hideCategory ? 'lg:grid-cols-5' : 'lg:grid-cols-6'}`}>
+        <FormField label="Venue" value={fields.venue} onChange={set('venue')} placeholder="Any venue" />
+        {!hideCategory && (
+          <SelectField
+            label="Category"
+            value={fields.category}
+            onChange={set('category')}
+            options={[{ value: '', label: 'Any category' }, ...CATEGORIES.map((c) => ({ value: c, label: c }))]}
+          />
+        )}
+        <FormField label="From" type="date" value={fields.from} error={errors.from} onChange={set('from')} />
+        <FormField label="To" type="date" value={fields.to} error={errors.to} onChange={set('to')} />
+        <FormField label="Min price" inputMode="decimal" value={fields.minPrice} error={errors.minPrice} onChange={set('minPrice')} placeholder="$0" />
+        <FormField label="Max price" inputMode="decimal" value={fields.maxPrice} error={errors.maxPrice} onChange={set('maxPrice')} placeholder="No limit" />
       </div>
     </form>
   );

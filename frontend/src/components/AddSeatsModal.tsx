@@ -38,13 +38,13 @@ export function AddSeatsModal({ event, onClose, onAdd }: AddSeatsModalProps) {
     <Modal title={`Add seats to ${event.name}`} onClose={onClose}>
       <form noValidate onSubmit={submit} className="mt-4 space-y-3">
         {error && <Alert>{error}</Alert>}
-        <p className="text-sm text-slate-600">Currently {event.seatsAvailable} seats available.</p>
+        <p className="text-sm text-neutral-400">Currently {event.seatsAvailable} seats available.</p>
         <FormField label="Seats to add" inputMode="numeric" autoFocus value={seats} error={invalid ?? undefined} onChange={(e) => setSeats(e.target.value)} />
         <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onClose} className="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">
+          <button type="button" onClick={onClose} className="rounded-lg border border-white/15 px-4 py-2 text-sm hover:bg-white/10">
             Cancel
           </button>
-          <button type="submit" disabled={busy} className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+          <button type="submit" disabled={busy} className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-black hover:bg-white/85 disabled:opacity-50">
             {busy ? 'Adding…' : 'Add seats'}
           </button>
         </div>

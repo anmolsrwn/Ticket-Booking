@@ -10,7 +10,22 @@ import { validate } from '../http/validate';
 import { bookingRepository } from './bookingRepository';
 import type { Booking } from './types';
 
+/** Phone numbers: digits with optional +, spaces, dashes and brackets; 7 to 15 digits. */
+const PHONE = /^\+?[0-9\s()-]+$/;
+const digitCount = (phone: string) => phone.replace(/\D/g, '').length;
+
+const attendeeSchema = z.object({
+  name: z.string({ error: 'Enter the attendee name' }).trim().min(1, 'Enter the attendee name').max(100, 'Name must be at most 100 characters'),
+  email: z.string({ error: 'Enter a valid email' }).trim().toLowerCase().pipe(z.email('Enter a valid email')),
+  phone: z
+    .string({ error: 'Enter a phone number' })
+    .trim()
+    .regex(PHONE, 'Phone can only have digits, spaces, +, - and brackets')
+    .refine((p) => digitCount(p) >= 7 && digitCount(p) <= 15, 'Phone must have 7 to 15 digits'),
+});
+
 const bookSchema = z.object({
+  attendee: attendeeSchema.optional(),
   tickets: z
     .number({ error: 'Tickets must be a whole number of at least 1' })
     .int('Tickets must be a whole number of at least 1')
@@ -36,7 +51,7 @@ async function whyNoSeats(db: PoolClient, eventId: string): Promise<ApiError> {
  * oversell. The ticket price is copied onto the booking at this moment.
  */
 export async function bookTickets(userId: string, eventId: string, body: unknown): Promise<Booking> {
-  const { tickets } = validate(bookSchema, body, 'Tickets must be a whole number of at least 1');
+  const { tickets, attendee } = validate(bookSchema, body, 'Check the booking details');
   assertUuid(eventId, eventNotFound);
 
   return withTransaction(async (db) => {
@@ -44,7 +59,7 @@ export async function bookTickets(userId: string, eventId: string, body: unknown
     if (unitPriceCents === null) throw await whyNoSeats(db, eventId);
 
     // The token can outlive its user. Throwing rolls back, which returns the seats.
-    const bookingId = await bookingRepository.insert(db, { userId, eventId, tickets, unitPriceCents });
+    const bookingId = await bookingRepository.insert(db, { userId, eventId, tickets, unitPriceCents, attendee });
     if (!bookingId) throw accountGone();
 
     return bookingRepository.getById(bookingId, db);

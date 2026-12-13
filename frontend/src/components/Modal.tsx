@@ -17,18 +17,20 @@ export function Modal({ title, onClose, children }: ModalProps) {
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-20 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-20 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="max-h-[90vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:max-w-md sm:rounded-xl sm:p-6"
+        className="surface max-h-[90vh] w-full overflow-y-auto rounded-t-3xl sm:max-w-md sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id={titleId} className="text-xl font-bold">
-          {title}
-        </h2>
-        {children}
+        <div className="p-5 sm:p-6">
+          <h2 id={titleId} className="text-2xl font-semibold">
+            {title}
+          </h2>
+          {children}
+        </div>
       </div>
     </div>
   );

@@ -15,6 +15,10 @@ eventRouter.get('/search', async (req, res) => {
   res.json({ events: await events.search(req.query) });
 });
 
+eventRouter.get('/:id', async (req, res) => {
+  res.json({ event: await events.getEvent(req.params.id) });
+});
+
 eventRouter.post('/', requireAdmin, async (req, res) => {
   res.status(201).json({ event: await events.createEvent(req.body) });
 });

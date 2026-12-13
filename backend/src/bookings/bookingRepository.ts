@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg';
 import { isForeignKeyViolation } from '../db/errors';
 import { pool } from '../db/pool';
 import type { Category } from '../events/types';
-import type { Booking, BookingStatus } from './types';
+import type { Attendee, Booking, BookingStatus } from './types';
 
 type Queryable = Pick<PoolClient, 'query'>;
 
@@ -15,6 +15,9 @@ interface BookingRow {
   booked_at: Date;
   cancelled_at: Date | null;
   can_cancel: boolean;
+  attendee_name: string | null;
+  attendee_email: string | null;
+  attendee_phone: string | null;
   event_id: string;
   event_code: string;
   event_name: string;
@@ -25,7 +28,7 @@ interface BookingRow {
 
 const SELECT_BOOKING = `
   SELECT b.id, b.tickets, b.unit_price_cents, b.total_price_cents, b.status,
-         b.booked_at, b.cancelled_at,
+         b.booked_at, b.cancelled_at, b.attendee_name, b.attendee_email, b.attendee_phone,
          (b.status = 'confirmed' AND e.starts_at > now()) AS can_cancel,
          e.id AS event_id, e.code AS event_code, e.name AS event_name,
          e.venue AS event_venue, e.category AS event_category, e.starts_at AS event_starts_at
@@ -42,6 +45,10 @@ function toBooking(row: BookingRow): Booking {
     bookedAt: row.booked_at.toISOString(),
     cancelledAt: row.cancelled_at ? row.cancelled_at.toISOString() : null,
     canCancel: row.can_cancel,
+    // The table's check constraint keeps the three columns all set or all null.
+    attendee: row.attendee_name === null
+      ? null
+      : { name: row.attendee_name, email: row.attendee_email as string, phone: row.attendee_phone as string },
     event: {
       id: row.event_id,
       code: row.event_code,
@@ -109,13 +116,17 @@ export const bookingRepository = {
   /** Inserts a confirmed booking. Returns null when the user no longer exists. */
   async insert(
     db: Queryable,
-    input: { userId: string; eventId: string; tickets: number; unitPriceCents: number },
+    input: { userId: string; eventId: string; tickets: number; unitPriceCents: number; attendee?: Attendee },
   ): Promise<string | null> {
     try {
       const { rows } = await db.query<{ id: string }>(
-        `INSERT INTO bookings (user_id, event_id, tickets, unit_price_cents, total_price_cents)
-         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-        [input.userId, input.eventId, input.tickets, input.unitPriceCents, input.tickets * input.unitPriceCents],
+        `INSERT INTO bookings (user_id, event_id, tickets, unit_price_cents, total_price_cents,
+                               attendee_name, attendee_email, attendee_phone)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+        [
+          input.userId, input.eventId, input.tickets, input.unitPriceCents, input.tickets * input.unitPriceCents,
+          input.attendee?.name ?? null, input.attendee?.email ?? null, input.attendee?.phone ?? null,
+        ],
       );
       return rows[0].id;
     } catch (error) {

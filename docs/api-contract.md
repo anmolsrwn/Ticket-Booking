@@ -87,6 +87,7 @@ interface Booking {
   bookedAt: string;
   cancelledAt: string | null;
   canCancel: boolean; // status is confirmed and the event has not started
+  attendee: { name: string; email: string; phone: string } | null; // null for bookings made without details
   event: Pick<Event, "id" | "code" | "name" | "venue" | "category" | "startsAt">;
 }
 ```
@@ -173,6 +174,13 @@ price, `from` after `to`, `minPrice` above `maxPrice`), `401 UNAUTHENTICATED`
 
 Implementation note: register this route before any `/:id` route.
 
+#### `GET /api/events/:id` (logged in)
+
+`200`: `{ "event": Event }`. Any event, including one that has already started,
+so its page can say so.
+
+Errors: `401 UNAUTHENTICATED`, `404 EVENT_NOT_FOUND` (also for a malformed id)
+
 #### `POST /api/events` (admin)
 
 Body:
@@ -230,8 +238,15 @@ Errors: `400 VALIDATION_ERROR`, `401 UNAUTHENTICATED`, `403 FORBIDDEN`,
 
 #### `POST /api/events/:id/book` (logged in, admins included)
 
-Body: `{ "tickets": 2 }`. Must be a JSON integer of at least 1. `"2"`, `2.5`, `0`,
-negatives and a missing value are all `400`.
+Body: `{ "tickets": 2, "attendee": { "name": "Asha Rao", "email": "asha@example.com", "phone": "+91 98765 43210" } }`.
+
+- `tickets`: must be a JSON integer of at least 1. `"2"`, `2.5`, `0`,
+  negatives and a missing value are all `400`.
+- `attendee` (optional for API clients; the web app always sends it): who the
+  tickets are for. `name` 1 to 100 characters after trimming; `email` a valid
+  email, stored trimmed and lowercase; `phone` digits with optional leading `+`,
+  spaces, `-` and brackets, 7 to 15 digits. If `attendee` is sent, all three
+  fields are required. Errors name the field, e.g. `attendee.phone`.
 
 `201`: `{ "booking": Booking }`. Seats available drop by `tickets`.
 

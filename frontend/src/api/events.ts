@@ -21,3 +21,8 @@ export async function fetchEvents(request: AuthedRequest, search: EventSearch | 
   };
   return (await request<{ events: Event[] }>('/api/events/search', { query })).events;
 }
+
+/** One event by id, upcoming or not. */
+export async function fetchEvent(request: AuthedRequest, id: string): Promise<Event> {
+  return (await request<{ event: Event }>(`/api/events/${encodeURIComponent(id)}`)).event;
+}

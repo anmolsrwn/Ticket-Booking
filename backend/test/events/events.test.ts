@@ -119,6 +119,39 @@ describe('GET /api/events', () => {
   });
 });
 
+describe('GET /api/events/:id', () => {
+  it('returns one event, for any logged in user', async () => {
+    const startsAt = daysFromNow(3);
+    const id = await insertEvent({ code: 'ROCK', startsAt, seatsAvailable: 12 });
+
+    const response = await request(app).get(`/api/events/${id}`).set('Authorization', user.auth);
+
+    expect(response.status).toBe(200);
+    expect(response.body.event).toMatchObject({ id, code: 'ROCK', name: 'Rock Night', startsAt, seatsAvailable: 12 });
+  });
+
+  it('also returns an event that has already started, so its page can say so', async () => {
+    const id = await insertEvent({ code: 'PAST', startsAt: daysFromNow(-1) });
+
+    const response = await request(app).get(`/api/events/${id}`).set('Authorization', user.auth);
+
+    expect(response.status).toBe(200);
+    expect(response.body.event.code).toBe('PAST');
+  });
+
+  it.each([['an unknown id', UNKNOWN_ID], ['a malformed id', 'not-a-uuid']])('answers 404 for %s', async (_label, id) => {
+    const response = await request(app).get(`/api/events/${id}`).set('Authorization', user.auth);
+
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe('EVENT_NOT_FOUND');
+  });
+
+  it('requires a token', async () => {
+    const id = await insertEvent();
+    expect((await request(app).get(`/api/events/${id}`)).status).toBe(401);
+  });
+});
+
 describe('PUT /api/events/:id', () => {
   function updateEvent(id: string, body: object, auth = admin.auth) {
     return request(app).put(`/api/events/${id}`).set('Authorization', auth).send(body);

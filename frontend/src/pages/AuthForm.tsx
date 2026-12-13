@@ -21,21 +21,23 @@ export function AuthForm({ title, submitLabel, busy, error, onSubmit, onGoogleEr
     onSubmit();
   }
   return (
-    <section className="mx-auto max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="mb-6 text-2xl font-bold">{title}</h1>
-      <form noValidate onSubmit={handleSubmit} className="space-y-4">
-        {error && <Alert>{error}</Alert>}
-        {children}
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
-        >
-          {busy ? 'Please wait…' : submitLabel}
-        </button>
-      </form>
-      <GoogleSignIn onError={onGoogleError} />
-      <p className="mt-4 text-center text-sm text-slate-600">{footer}</p>
+    <section className="surface mx-auto mt-4 max-w-md overflow-hidden rounded-3xl sm:mt-10">
+      <div className="p-8 sm:p-10">
+        <h1 className="mb-8 text-4xl font-semibold">{title}</h1>
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
+          {error && <Alert>{error}</Alert>}
+          {children}
+          <button
+            type="submit"
+            disabled={busy}
+            className="w-full rounded-lg bg-white px-4 py-2 font-medium text-black hover:bg-white/85 disabled:opacity-60"
+          >
+            {busy ? 'Please wait…' : submitLabel}
+          </button>
+        </form>
+        <GoogleSignIn onError={onGoogleError} />
+        <p className="mt-4 text-center text-sm text-neutral-400">{footer}</p>
+      </div>
     </section>
   );
 }

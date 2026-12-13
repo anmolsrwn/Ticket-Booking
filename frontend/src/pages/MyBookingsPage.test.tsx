@@ -66,6 +66,16 @@ describe('my bookings', () => {
     expect(seen.auth).toBe(`Bearer ${TOKEN}`);
   });
 
+  it('shows who each booking is for, when the details were given', async () => {
+    const withAttendee = { ...upcoming, attendee: { name: 'Ravi Kumar', email: 'ravi@example.com', phone: '+91 98765 43210' } };
+    mockBookings([withAttendee, cancelled]);
+    renderApp('/bookings');
+
+    const first = await screen.findByRole('article', { name: 'Rock Night' });
+    expect(first).toHaveTextContent('For Ravi Kumar · ravi@example.com · +91 98765 43210');
+    expect(row('Dev Summit')).not.toHaveTextContent(/for /i);
+  });
+
   it('offers Cancel only where the server says it is allowed', async () => {
     mockBookings([upcoming, cancelled, past]);
     renderApp('/bookings');

@@ -1,20 +1,17 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 
-/** Only lets logged in users through; others go to /login and come back afterwards. */
+/** Only lets logged in users through; others go to /login. */
 export function RequireAuth() {
   const { user } = useAuth();
-  const location = useLocation();
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!user) return <Navigate to="/login" replace />;
   return <Outlet />;
 }
 
-/** Login and register pages: a logged in user has no use for them. */
+/** Login and register pages: once logged in, everyone lands on the front page. */
 export function GuestOnly() {
   const { user } = useAuth();
-  const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? '/';
-  if (user) return <Navigate to={from} replace />;
+  if (user) return <Navigate to="/" replace />;
   return <Outlet />;
 }
 
@@ -25,7 +22,7 @@ export function RequireAdmin() {
     return (
       <section className="space-y-2">
         <h1 className="text-2xl font-bold">Admins only</h1>
-        <p className="text-slate-600">You need an admin account to manage events.</p>
+        <p className="text-neutral-400">You need an admin account to manage events.</p>
       </section>
     );
   }

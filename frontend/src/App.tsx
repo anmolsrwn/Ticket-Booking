@@ -1,37 +1,47 @@
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { GuestOnly, RequireAdmin, RequireAuth } from './auth/routes';
+import { HeroBackdrop } from './components/HeroBackdrop';
 import { AdminEventsPage } from './pages/AdminEventsPage';
-import { EventsPage } from './pages/EventsPage';
+import { CheckoutPage } from './pages/CheckoutPage';
+import { ConfirmationPage } from './pages/ConfirmationPage';
+import { EventDetailPage } from './pages/EventDetailPage';
+import { CategoryPage, EventsPage } from './pages/EventsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
 
 const navLink = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:text-indigo-600'}`;
+  `whitespace-nowrap text-[15px] font-medium ${isActive ? 'text-white' : 'text-neutral-400 hover:text-white'}`;
 
 function Header() {
   const { user, logout } = useAuth();
   return (
-    <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-        <Link to="/" className="text-xl font-bold tracking-tight text-indigo-600">
+    <header className="sticky top-0 z-10 bg-black/40 backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-5 sm:px-8">
+        <Link to="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight text-white">
+          <span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-md bg-white text-xs font-bold text-black">
+            E
+          </span>
           Encore
         </Link>
         {user ? (
           <>
-            <div className="flex items-center gap-3 text-sm sm:order-last">
-              <span className="hidden text-slate-600 sm:inline">
-                Signed in as <span className="font-medium text-slate-900">{user.name}</span>
+            <div className="flex items-center gap-4 text-[15px] sm:order-last">
+              <span className="hidden text-neutral-400 sm:inline">
+                Signed in as <span className="font-medium text-white">{user.name}</span>
               </span>
-              <button type="button" onClick={logout} className="rounded-md border border-slate-300 px-3 py-1 hover:bg-slate-50">
+              <button type="button" onClick={logout} className="rounded-lg bg-white px-3.5 py-1.5 font-medium text-black hover:bg-white/85">
                 Log out
               </button>
             </div>
-            <nav aria-label="Main" className="-mx-3 flex w-full gap-1 overflow-x-auto sm:mx-0 sm:w-auto sm:flex-1">
+            <nav aria-label="Main" className="flex w-full gap-6 overflow-x-auto sm:w-auto sm:flex-1">
               <NavLink to="/" end className={navLink}>
-                Events
+                Discover
+              </NavLink>
+              <NavLink to="/events" end className={navLink}>
+                All events
               </NavLink>
               <NavLink to="/bookings" className={navLink}>
                 My bookings
@@ -44,11 +54,11 @@ function Header() {
             </nav>
           </>
         ) : (
-          <div className="flex items-center gap-4 text-sm">
-            <Link to="/login" className="text-slate-700 hover:text-indigo-600">
+          <div className="flex items-center gap-5 text-[15px]">
+            <Link to="/login" className="font-medium text-neutral-400 hover:text-white">
               Log in
             </Link>
-            <Link to="/register" className="rounded-md bg-indigo-600 px-3 py-1 text-white hover:bg-indigo-700">
+            <Link to="/register" className="rounded-lg bg-white px-3.5 py-1.5 font-medium text-black hover:bg-white/85">
               Sign up
             </Link>
           </div>
@@ -58,20 +68,61 @@ function Header() {
   );
 }
 
+function Footer() {
+  return (
+    <footer className="relative border-t border-white/10">
+      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-12 text-sm sm:grid-cols-[2fr_1fr_1fr] sm:px-8">
+        <div className="space-y-3">
+          <p className="flex items-center gap-2 text-base font-semibold text-white">
+            <span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-md bg-white text-xs font-bold text-black">
+              E
+            </span>
+            Encore
+          </p>
+          <p className="max-w-xs text-neutral-500">Tickets for concerts, sports, theatre and conferences. Book in a minute, cancel free until the event starts.</p>
+        </div>
+        <nav aria-label="Footer" className="space-y-2">
+          <p className="font-medium text-white">Explore</p>
+          <Link to="/" className="block text-neutral-500 hover:text-white">
+            Discover
+          </Link>
+          <Link to="/events" className="block text-neutral-500 hover:text-white">
+            All events
+          </Link>
+          <Link to="/bookings" className="block text-neutral-500 hover:text-white">
+            Your tickets
+          </Link>
+        </nav>
+        <div className="space-y-2">
+          <p className="font-medium text-white">Help</p>
+          <p className="text-neutral-500">Cancel a booking any time before the event starts, and the seats go back on sale.</p>
+        </div>
+      </div>
+      <p className="mx-auto max-w-6xl px-5 pb-10 text-xs text-neutral-600 sm:px-8">© {new Date().getFullYear()} Encore. Event photos from Unsplash.</p>
+    </footer>
+  );
+}
+
 /** Page layout and route table. Rendered inside a router (BrowserRouter in the app, MemoryRouter in tests). */
 export function AppRoutes() {
   return (
     <AuthProvider>
-      <div className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="relative isolate flex min-h-screen flex-col bg-black text-white">
+        <HeroBackdrop />
         <Header />
-        <main className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+        <main className="relative mx-auto w-full max-w-6xl flex-1 px-5 pt-10 pb-24 sm:px-8 sm:pt-16">
           <Routes>
             <Route element={<GuestOnly />}>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
             </Route>
             <Route element={<RequireAuth />}>
-              <Route path="/" element={<EventsPage />} />
+              <Route path="/" element={<EventsPage key="front" />} />
+              <Route path="/events" element={<EventsPage key="all" showAll />} />
+              <Route path="/category/:category" element={<CategoryPage />} />
+              <Route path="/events/:id" element={<EventDetailPage />} />
+              <Route path="/events/:id/checkout/:step?" element={<CheckoutPage />} />
+              <Route path="/bookings/:id/confirmation" element={<ConfirmationPage />} />
               <Route path="/bookings" element={<MyBookingsPage />} />
               <Route element={<RequireAdmin />}>
                 <Route path="/admin" element={<AdminEventsPage />} />
@@ -80,6 +131,7 @@ export function AppRoutes() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </main>
+        <Footer />
       </div>
     </AuthProvider>
   );

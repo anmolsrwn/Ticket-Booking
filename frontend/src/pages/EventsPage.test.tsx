@@ -43,7 +43,7 @@ beforeEach(() => signIn());
 describe('upcoming events', () => {
   it('lists each event with its venue, category, date, price and seats left', async () => {
     mockList([rock, summit]);
-    renderApp('/');
+    renderApp('/events');
 
     const first = await screen.findByRole('article', { name: 'Rock Night' });
     expect(first).toHaveTextContent('City Arena');
@@ -58,7 +58,7 @@ describe('upcoming events', () => {
 
   it('keeps the order the server sends (soonest first)', async () => {
     mockList([summit, rock]);
-    renderApp('/');
+    renderApp('/events');
     await screen.findByRole('article', { name: 'Dev Summit' });
     const names = screen.getAllByRole('article').map((a) => within(a).getByRole('heading').textContent);
     expect(names).toEqual(['Dev Summit', 'Rock Night']);
@@ -66,19 +66,19 @@ describe('upcoming events', () => {
 
   it('marks a sold out event', async () => {
     mockList([soldOut]);
-    renderApp('/');
+    renderApp('/events');
     expect(await screen.findByRole('article', { name: 'Cup Final' })).toHaveTextContent(/sold out/i);
   });
 
   it('uses the singular for one seat', async () => {
     mockList([makeEvent({ seatsAvailable: 1 })]);
-    renderApp('/');
+    renderApp('/events');
     expect(await screen.findByRole('article', { name: 'Rock Night' })).toHaveTextContent('1 seat left');
   });
 
   it('shows a loading message, then an empty state', async () => {
     mockList([]);
-    renderApp('/');
+    renderApp('/events');
     expect(screen.getByText(/loading events/i)).toBeInTheDocument();
     expect(await screen.findByText(/no upcoming events/i)).toBeInTheDocument();
   });
@@ -90,7 +90,7 @@ describe('upcoming events', () => {
         once: true,
       }),
     );
-    renderApp('/');
+    renderApp('/events');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Unexpected server error');
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
@@ -102,7 +102,7 @@ describe('searching events', () => {
   it('sends every filled field, with prices in cents, and shows the matches', async () => {
     mockList([rock, summit]);
     const queries = mockSearch([rock]);
-    renderApp('/');
+    renderApp('/events');
     await screen.findByRole('article', { name: 'Dev Summit' });
 
     await userEvent.type(screen.getByLabelText(/^name/i), 'rock');
@@ -128,7 +128,7 @@ describe('searching events', () => {
   it('searches by venue alone', async () => {
     mockList([rock]);
     const queries = mockSearch([rock]);
-    renderApp('/');
+    renderApp('/events');
     await screen.findByRole('article', { name: 'Rock Night' });
 
     await userEvent.type(screen.getByLabelText(/venue/i), '  arena ');
@@ -141,7 +141,7 @@ describe('searching events', () => {
   it('says when nothing matches', async () => {
     mockList([rock]);
     mockSearch([]);
-    renderApp('/');
+    renderApp('/events');
     await screen.findByRole('article', { name: 'Rock Night' });
 
     await userEvent.type(screen.getByLabelText(/^name/i), 'opera');
@@ -152,7 +152,7 @@ describe('searching events', () => {
 
   it('checks prices and ranges before searching', async () => {
     mockList([rock]);
-    renderApp('/');
+    renderApp('/events');
     await screen.findByRole('article', { name: 'Rock Night' });
 
     await userEvent.type(screen.getByLabelText(/min price/i), 'abc');
@@ -176,7 +176,7 @@ describe('searching events', () => {
         HttpResponse.json(apiError('VALIDATION_ERROR', 'Invalid search'), { status: 400 }),
       ),
     );
-    renderApp('/');
+    renderApp('/events');
     await screen.findByRole('article', { name: 'Rock Night' });
 
     await userEvent.type(screen.getByLabelText(/^name/i), 'x');
@@ -188,7 +188,7 @@ describe('searching events', () => {
   it('clears the filters and shows all upcoming events again', async () => {
     mockList([rock, summit]);
     mockSearch([rock]);
-    renderApp('/');
+    renderApp('/events');
     await screen.findByRole('article', { name: 'Dev Summit' });
 
     await userEvent.type(screen.getByLabelText(/^name/i), 'rock');
@@ -199,5 +199,103 @@ describe('searching events', () => {
 
     expect(await screen.findByRole('article', { name: 'Dev Summit' })).toBeInTheDocument();
     expect(screen.getByLabelText(/^name/i)).toHaveValue('');
+  });
+});
+
+describe('front page', () => {
+  it('shows the search bar and type boxes but no events until you pick or search', async () => {
+    let fetched = false;
+    server.use(
+      http.get('/api/events', () => {
+        fetched = true;
+        return HttpResponse.json({ events: [rock] });
+      }),
+    );
+    renderApp('/');
+
+    expect(screen.getByRole('search', { name: /search events/i })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: /browse by type/i })).toBeInTheDocument();
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /browse all events/i })).toHaveAttribute('href', '/events');
+    expect(fetched).toBe(false);
+  });
+
+  it('opens the events page with the matches after a search, keeping what was typed', async () => {
+    const queries = mockSearch([rock]);
+    renderApp('/');
+
+    await userEvent.type(screen.getByLabelText(/^name/i), 'rock');
+    await userEvent.type(screen.getByLabelText(/min price/i), '12.5');
+    await userEvent.click(screen.getByRole('button', { name: /search/i }));
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Search results' })).toBeInTheDocument();
+    expect(await screen.findByRole('article', { name: 'Rock Night' })).toBeInTheDocument();
+    expect(Object.fromEntries(queries[0])).toEqual({ name: 'rock', minPrice: '1250' });
+    expect(screen.getByLabelText(/^name/i)).toHaveValue('rock');
+    expect(screen.getByLabelText(/min price/i)).toHaveValue('12.5');
+    expect(screen.queryByRole('link', { name: /browse all events/i })).not.toBeInTheDocument();
+  });
+
+  it('lists every event under All events at /events, without the Browse all link', async () => {
+    mockList([rock]);
+    renderApp('/events');
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'All events' })).toBeInTheDocument();
+    expect(await screen.findByRole('article', { name: 'Rock Night' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /browse all events/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('browsing by type', () => {
+  it('shows a box for each type that opens its own page with just those events', async () => {
+    const queries = mockSearch([soldOut]);
+    renderApp('/');
+
+    const types = screen.getByRole('navigation', { name: /browse by type/i });
+    for (const [name, slug] of [['Concerts', 'concert'], ['Sports', 'sports'], ['Theatre', 'theatre'], ['Conferences', 'conference']]) {
+      expect(within(types).getByRole('link', { name: new RegExp(name) })).toHaveAttribute('href', `/category/${slug}`);
+    }
+
+    await userEvent.click(within(types).getByRole('link', { name: /sports/i }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sports' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Upcoming sports' })).toBeInTheDocument();
+    expect(await screen.findByRole('article', { name: 'Cup Final' })).toBeInTheDocument();
+    expect(Object.fromEntries(queries[0])).toEqual({ category: 'sports' });
+    expect(screen.queryByRole('navigation', { name: /browse by type/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/category/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /all types/i })).toHaveAttribute('href', '/');
+  });
+
+  it('searches within the type, and Clear shows the whole type again', async () => {
+    const queries = mockSearch([summit]);
+    renderApp('/category/conference');
+    await screen.findByRole('article', { name: 'Dev Summit' });
+
+    await userEvent.type(screen.getByLabelText(/venue/i), 'expo');
+    await userEvent.click(screen.getByRole('button', { name: /search/i }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Search results' })).toBeInTheDocument();
+    await waitFor(() => expect(Object.fromEntries(queries[1])).toEqual({ venue: 'expo', category: 'conference' }));
+
+    await userEvent.click(screen.getByRole('button', { name: /clear/i }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Upcoming conferences' })).toBeInTheDocument();
+  });
+
+  it('says when a type has no upcoming events', async () => {
+    mockSearch([]);
+    renderApp('/category/theatre');
+    expect(await screen.findByText('No upcoming theatre right now.')).toBeInTheDocument();
+  });
+
+  it('sends an unknown type to all events', async () => {
+    mockList([rock]);
+    renderApp('/category/opera');
+    expect(await screen.findByRole('heading', { level: 2, name: 'All events' })).toBeInTheDocument();
+  });
+
+  it('never lists events on the front page', async () => {
+    renderApp('/?category=conference');
+    expect(screen.getByRole('navigation', { name: /browse by type/i })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('article')).not.toBeInTheDocument());
   });
 });
