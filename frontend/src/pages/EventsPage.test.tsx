@@ -287,6 +287,36 @@ describe('browsing by type', () => {
     expect(await screen.findByText('No upcoming theatre right now.')).toBeInTheDocument();
   });
 
+  it('shows the next four events of a type when its row is hovered', async () => {
+    const many = [1, 2, 3, 4, 5].map((n) => makeEvent({ id: `c-${n}`, code: `C-${n}`, name: `Show ${n}` }));
+    const queries = mockSearch(many);
+    renderApp('/');
+    const types = screen.getByRole('navigation', { name: /browse by type/i });
+
+    await userEvent.hover(within(types).getByRole('link', { name: /concerts/i }));
+
+    const preview = await screen.findByRole('list', { name: 'Upcoming concerts' });
+    expect(within(preview).getAllByRole('link')).toHaveLength(4);
+    expect(within(preview).getByRole('link', { name: /show 1/i })).toHaveAttribute('href', '/events/c-1');
+    expect(within(preview).queryByText('Show 5')).not.toBeInTheDocument();
+    expect(Object.fromEntries(queries[0])).toEqual({ category: 'concert' });
+
+    await userEvent.hover(within(types).getByRole('link', { name: /concerts/i }));
+    expect(queries).toHaveLength(1);
+  });
+
+  it('says when a hovered type has no events, or they cannot load', async () => {
+    mockSearch([]);
+    renderApp('/');
+    const types = screen.getByRole('navigation', { name: /browse by type/i });
+    await userEvent.hover(within(types).getByRole('link', { name: /theatre/i }));
+    expect(await screen.findByText('No upcoming theatre right now.')).toBeInTheDocument();
+
+    server.use(http.get('/api/events/search', () => HttpResponse.json(apiError('INTERNAL_ERROR', 'boom'), { status: 500 })));
+    await userEvent.hover(within(types).getByRole('link', { name: /sports/i }));
+    expect(await screen.findByText(/couldn't load events/i)).toBeInTheDocument();
+  });
+
   it('sends an unknown type to all events', async () => {
     mockList([rock]);
     renderApp('/category/opera');
