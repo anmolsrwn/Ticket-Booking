@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg';
+import { isUniqueViolation } from '../db/errors';
 import { pool } from '../db/pool';
 import type { Category, Event, EventFilters, EventInput } from './types';
 
@@ -35,13 +36,9 @@ function likePattern(text: string): string {
   return `%${text.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
 }
 
-/** Postgres unique_violation on the event code index. */
+/** True when a write failed because the event code is already used. */
 export function isDuplicateCode(error: unknown): boolean {
-  return (
-    typeof error === 'object' && error !== null &&
-    (error as { code?: string }).code === '23505' &&
-    (error as { constraint?: string }).constraint === 'events_code_key'
-  );
+  return isUniqueViolation(error, 'events_code_key');
 }
 
 /** Plain SQL access to the events table. */
