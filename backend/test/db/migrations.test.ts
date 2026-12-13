@@ -54,6 +54,20 @@ describe('database migrations', () => {
     await expect(insertEvent('NEG-1', -1)).rejects.toThrow(/seats_available/);
   });
 
+  it('lets a Google account have no password, but each Google id belongs to one user', async () => {
+    await pool.query("INSERT INTO users (name, email, google_sub) VALUES ('Ravi', 'ravi@gmail.com', 'g-1')");
+
+    await expect(
+      pool.query("INSERT INTO users (name, email, google_sub) VALUES ('Other', 'other@gmail.com', 'g-1')"),
+    ).rejects.toThrow(/users_google_sub_key/);
+  });
+
+  it('never stores a user who has neither a password nor a Google id', async () => {
+    await expect(
+      pool.query("INSERT INTO users (name, email) VALUES ('Nobody', 'nobody@example.com')"),
+    ).rejects.toThrow(/users_login_method_check/);
+  });
+
   it('rolls back a failing migration and does not record it', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'migrations-'));
     await writeFile(path.join(dir, '900_good.sql'), 'CREATE TABLE migration_probe (id INT);');

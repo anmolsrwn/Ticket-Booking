@@ -26,6 +26,13 @@ describe('config', () => {
     expect(config).toMatchObject({ port: 4000, jwtExpiresIn: '24h', bcryptRounds: 10, jwtSecret: 'test-secret' });
   });
 
+  it('reads the Google client ID, and leaves Google sign-in off without one', () => {
+    expect(loadConfig({ GOOGLE_CLIENT_ID: 'abc.apps.googleusercontent.com' }).config).toMatchObject({
+      googleClientId: 'abc.apps.googleusercontent.com',
+    });
+    expect(loadConfig({ GOOGLE_CLIENT_ID: undefined }).config).toMatchObject({ googleClientId: undefined });
+  });
+
   it('fails fast when a required variable is missing', () => {
     expect(() => loadConfig({ JWT_SECRET: undefined })).toThrow('Missing required environment variable JWT_SECRET');
   });
