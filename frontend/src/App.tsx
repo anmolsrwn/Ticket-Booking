@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
-import { GuestOnly, RequireAuth } from './auth/routes';
+import { GuestOnly, RequireAdmin, RequireAuth } from './auth/routes';
+import { AdminEventsPage } from './pages/AdminEventsPage';
 import { EventsPage } from './pages/EventsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
@@ -35,6 +36,11 @@ function Header() {
               <NavLink to="/bookings" className={navLink}>
                 My bookings
               </NavLink>
+              {user.role === 'admin' && (
+                <NavLink to="/admin" className={navLink}>
+                  Admin
+                </NavLink>
+              )}
             </nav>
           </>
         ) : (
@@ -67,6 +73,9 @@ export function AppRoutes() {
             <Route element={<RequireAuth />}>
               <Route path="/" element={<EventsPage />} />
               <Route path="/bookings" element={<MyBookingsPage />} />
+              <Route element={<RequireAdmin />}>
+                <Route path="/admin" element={<AdminEventsPage />} />
+              </Route>
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
