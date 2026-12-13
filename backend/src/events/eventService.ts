@@ -2,11 +2,11 @@ import { withTransaction } from '../db/transaction';
 import { ApiError } from '../http/errors';
 import { isUuid } from '../http/ids';
 import { validate } from '../http/validate';
+import { eventAlreadyStarted, eventNotFound } from './eventErrors';
 import { eventRepository, isDuplicateCode } from './eventRepository';
 import { addSeatsSchema, eventInputSchema, searchQuerySchema } from './eventSchemas';
 import type { Event } from './types';
 
-const eventNotFound = () => new ApiError(404, 'EVENT_NOT_FOUND', 'Event not found');
 const codeTaken = () => new ApiError(409, 'EVENT_CODE_TAKEN', 'Another event already uses this code');
 
 function assertId(id: string): void {
@@ -73,5 +73,5 @@ export async function addSeats(id: string, body: unknown): Promise<Event> {
   if (event) return event;
 
   if (!(await eventRepository.findById(id))) throw eventNotFound();
-  throw new ApiError(409, 'EVENT_ALREADY_STARTED', 'This event has already started');
+  throw eventAlreadyStarted();
 }

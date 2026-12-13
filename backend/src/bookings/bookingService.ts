@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { withTransaction } from '../db/transaction';
+import { eventAlreadyStarted, eventNotFound } from '../events/eventErrors';
 import { eventRepository } from '../events/eventRepository';
 import { ApiError } from '../http/errors';
 import { isUuid } from '../http/ids';
@@ -14,9 +15,7 @@ const bookSchema = z.object({
     .min(1, 'Tickets must be a whole number of at least 1'),
 });
 
-const eventNotFound = () => new ApiError(404, 'EVENT_NOT_FOUND', 'Event not found');
 const bookingNotFound = () => new ApiError(404, 'BOOKING_NOT_FOUND', 'Booking not found');
-const eventStarted = () => new ApiError(409, 'EVENT_ALREADY_STARTED', 'This event has already started');
 
 /**
  * Books tickets in one transaction. The seat update only succeeds when the
@@ -32,7 +31,7 @@ export async function bookTickets(userId: string, eventId: string, body: unknown
     if (unitPriceCents === null) {
       const event = await eventRepository.findById(eventId, db);
       if (!event) throw eventNotFound();
-      if (new Date(event.startsAt).getTime() <= Date.now()) throw eventStarted();
+      if (new Date(event.startsAt).getTime() <= Date.now()) throw eventAlreadyStarted();
       throw new ApiError(
         409,
         'INSUFFICIENT_SEATS',
@@ -66,7 +65,7 @@ export async function cancelBooking(userId: string, bookingId: string): Promise<
     if (booking.status === 'cancelled') {
       throw new ApiError(409, 'BOOKING_ALREADY_CANCELLED', 'This booking is already cancelled');
     }
-    if (booking.eventStarted) throw eventStarted();
+    if (booking.eventStarted) throw eventAlreadyStarted();
 
     await bookingRepository.markCancelled(db, bookingId);
     await bookingRepository.returnSeats(db, booking.eventId, booking.tickets);
