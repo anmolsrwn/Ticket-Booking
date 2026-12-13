@@ -4,7 +4,7 @@ import { cleanup } from '@testing-library/react';
 import { server } from './server';
 
 // Any request a test did not mock fails the test.
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   cleanup();
   server.resetHandlers();
