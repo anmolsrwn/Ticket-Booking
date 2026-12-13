@@ -4,6 +4,7 @@ import { errorMessage } from '../api/client';
 import type { Event } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Alert } from '../components/Alert';
+import { BookingModal } from '../components/BookingModal';
 import { EventCard } from '../components/EventCard';
 import { SearchForm } from '../components/SearchForm';
 
@@ -14,6 +15,8 @@ export function EventsPage() {
   const { request } = useAuth();
   const [search, setSearch] = useState<EventSearch | null>(null);
   const [state, setState] = useState<State>({ status: 'loading' });
+  const [booking, setBooking] = useState<Event | null>(null);
+  const closeBooking = useCallback(() => setBooking(null), []);
 
   // Bumped to fetch the list again (retry, or after a booking changes seats).
   const [reloads, setReloads] = useState(0);
@@ -56,11 +59,12 @@ export function EventsPage() {
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {state.events.map((event) => (
               <li key={event.id}>
-                <EventCard event={event} />
+                <EventCard event={event} onBook={setBooking} />
               </li>
             ))}
           </ul>
         ))}
+      {booking && <BookingModal event={booking} onClose={closeBooking} onSeatsChanged={reload} />}
     </section>
   );
 }
