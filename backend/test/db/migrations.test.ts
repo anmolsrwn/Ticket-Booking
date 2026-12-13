@@ -1,0 +1,53 @@
+import { pool } from '../../src/db/pool';
+import { runMigrations } from '../../src/db/migrate';
+
+/** Wipes the test database so migrations run from a clean slate. */
+async function dropEverything(): Promise<void> {
+  await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+}
+
+async function tableNames(): Promise<string[]> {
+  const { rows } = await pool.query<{ table_name: string }>(
+    `SELECT table_name FROM information_schema.tables
+     WHERE table_schema = 'public' ORDER BY table_name`,
+  );
+  return rows.map((row) => row.table_name);
+}
+
+async function insertEvent(code: string, seats = 10): Promise<void> {
+  await pool.query(
+    `INSERT INTO events (code, name, venue, category, starts_at, ticket_price_cents, seats_available)
+     VALUES ($1, 'Rock Night', 'City Arena', 'concert', now() + interval '1 day', 4999, $2)`,
+    [code, seats],
+  );
+}
+
+describe('database migrations', () => {
+  beforeAll(async () => {
+    await dropEverything();
+    await runMigrations();
+  });
+
+  afterAll(async () => {
+    await pool.end();
+  });
+
+  it('creates the users, events and bookings tables', async () => {
+    expect(await tableNames()).toEqual(
+      expect.arrayContaining(['bookings', 'events', 'users']),
+    );
+  });
+
+  it('is safe to run again (already applied migrations are skipped)', async () => {
+    await expect(runMigrations()).resolves.not.toThrow();
+  });
+
+  it('treats event codes as unique regardless of case', async () => {
+    await insertEvent('ROCK-1');
+    await expect(insertEvent('rock-1')).rejects.toThrow(/events_code_key/);
+  });
+
+  it('never lets seats available go below zero', async () => {
+    await expect(insertEvent('NEG-1', -1)).rejects.toThrow(/seats_available/);
+  });
+});
