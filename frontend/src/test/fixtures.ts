@@ -1,4 +1,4 @@
-import type { Event, User } from '../api/types';
+import type { Booking, Event, User } from '../api/types';
 
 export const FUTURE = '2099-03-01T18:30:00.000Z';
 export const PAST = '2000-01-01T10:00:00.000Z';
@@ -19,6 +19,22 @@ export function makeEvent(overrides: Partial<Event> = {}): Event {
     seatsAvailable: 200,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+export function makeBooking(overrides: Partial<Booking> = {}): Booking {
+  const event = makeEvent();
+  return {
+    id: 'b-1',
+    tickets: 2,
+    unitPriceCents: event.ticketPriceCents,
+    totalPriceCents: event.ticketPriceCents * (overrides.tickets ?? 2),
+    status: 'confirmed',
+    bookedAt: '2026-12-10T10:00:00.000Z',
+    cancelledAt: null,
+    canCancel: true,
+    event: { id: event.id, code: event.code, name: event.name, venue: event.venue, category: event.category, startsAt: event.startsAt },
     ...overrides,
   };
 }

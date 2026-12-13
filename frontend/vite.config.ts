@@ -13,6 +13,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // Dates in tests are written in UTC; run in UTC so datetime inputs match.
+    env: { TZ: 'UTC' },
     css: true,
     passWithNoTests: true,
     coverage: { include: ['src/**/*.{ts,tsx}'], exclude: ['src/main.tsx', 'src/test/**'] },
