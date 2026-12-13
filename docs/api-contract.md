@@ -1,0 +1,240 @@
+# API Contract
+
+The single source of truth for the Event Ticket Booking API. Backend and frontend
+must both follow this document. Change it first, then change the code.
+
+## Conventions
+
+- All requests and responses are JSON (`Content-Type: application/json`).
+- Times are ISO 8601 strings in UTC, e.g. `2027-03-01T18:30:00.000Z`.
+- **Money is always an integer number of cents** (`4999` means 49.99), in bodies,
+  responses and query strings alike. The frontend formats it for display.
+- Ids are UUIDs. A malformed id in the URL is treated as not found (404).
+- Protected routes need `Authorization: Bearer <jwt>`.
+  - Token payload: `{ "sub": "<userId>", "role": "user" | "admin" }`.
+  - Expiry is configured with `JWT_EXPIRES_IN` (default `24h`).
+- Lists are not paginated.
+
+## Error format
+
+Every error response has this shape:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Tickets must be a whole number of at least 1",
+    "details": [{ "field": "tickets", "message": "Expected integer >= 1" }]
+  }
+}
+```
+
+`details` is only present on `VALIDATION_ERROR`.
+
+| HTTP | `code`                      | When                                                      |
+| ---- | --------------------------- | --------------------------------------------------------- |
+| 400  | `VALIDATION_ERROR`          | Invalid body, query string or malformed JSON              |
+| 401  | `UNAUTHENTICATED`           | Missing, invalid or expired token                         |
+| 401  | `INVALID_CREDENTIALS`       | Login with wrong email or password                        |
+| 403  | `FORBIDDEN`                 | Non-admin calling an admin route                          |
+| 403  | `NOT_BOOKING_OWNER`         | Cancelling someone else's booking (admins included)       |
+| 404  | `EVENT_NOT_FOUND`           | Unknown event id                                          |
+| 404  | `BOOKING_NOT_FOUND`         | Unknown booking id                                        |
+| 404  | `ROUTE_NOT_FOUND`           | No such route                                             |
+| 409  | `EMAIL_TAKEN`               | Register with an email that already exists                |
+| 409  | `EVENT_CODE_TAKEN`          | Create or update with an event code already in use        |
+| 409  | `EVENT_ALREADY_STARTED`     | Book, cancel or add seats at or after the event start     |
+| 409  | `INSUFFICIENT_SEATS`        | Tickets requested exceed seats available (incl. sold out) |
+| 409  | `BOOKING_ALREADY_CANCELLED` | Cancelling a booking that is already cancelled            |
+| 409  | `EVENT_HAS_BOOKINGS`        | Deleting an event that has confirmed bookings             |
+| 500  | `INTERNAL_ERROR`            | Unexpected server error (no internals leaked)             |
+
+## Shared shapes
+
+```ts
+type Role = "user" | "admin";
+type Category = "concert" | "conference" | "sports" | "theatre";
+type BookingStatus = "confirmed" | "cancelled";
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+}
+
+interface Event {
+  id: string;
+  code: string; // stored and returned uppercase
+  name: string;
+  venue: string;
+  category: Category;
+  startsAt: string; // ISO 8601 UTC
+  ticketPriceCents: number;
+  seatsAvailable: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface Booking {
+  id: string;
+  tickets: number;
+  unitPriceCents: number; // ticket price at the time of booking
+  totalPriceCents: number; // unitPriceCents * tickets
+  status: BookingStatus;
+  bookedAt: string;
+  cancelledAt: string | null;
+  canCancel: boolean; // status is confirmed and the event has not started
+  event: Pick<Event, "id" | "code" | "name" | "venue" | "category" | "startsAt">;
+}
+```
+
+## Routes
+
+### Auth
+
+#### `POST /api/auth/register` (public)
+
+Body:
+
+```json
+{ "name": "Asha", "email": "asha@example.com", "password": "at-least-8-chars" }
+```
+
+- `name`: non-empty string. `email`: valid email, trimmed and lowercased.
+  `password`: at least 8 characters.
+- New users always get role `user`. Any `role` field in the body is ignored.
+  Admins are created by the seed script.
+
+`201`: `{ "user": User, "token": string }`
+
+Errors: `400 VALIDATION_ERROR`, `409 EMAIL_TAKEN`
+
+#### `POST /api/auth/login` (public)
+
+Body: `{ "email": string, "password": string }`
+
+`200`: `{ "user": User, "token": string }`
+
+Errors: `400 VALIDATION_ERROR`, `401 INVALID_CREDENTIALS` (same error whether the
+email or the password is wrong)
+
+### Events
+
+#### `GET /api/events` (logged in)
+
+`200`: `{ "events": Event[] }`. Only events whose `startsAt` is in the future,
+soonest first.
+
+Errors: `401 UNAUTHENTICATED`
+
+#### `GET /api/events/search` (logged in)
+
+Query parameters, all optional:
+
+| Param      | Meaning                                         |
+| ---------- | ----------------------------------------------- |
+| `name`     | Partial, case-insensitive match                 |
+| `venue`    | Partial, case-insensitive match                 |
+| `category` | One of the `Category` values                    |
+| `from`     | ISO date or datetime, inclusive lower bound     |
+| `to`       | ISO date or datetime, inclusive upper bound     |
+| `minPrice` | Integer **cents**, inclusive lower bound        |
+| `maxPrice` | Integer **cents**, inclusive upper bound        |
+
+Example: `/api/events/search?category=concert&minPrice=1000&maxPrice=5000`
+
+`200`: `{ "events": Event[] }`. Upcoming events only, soonest first. With no
+parameters it returns the same as `GET /api/events`.
+
+Errors: `400 VALIDATION_ERROR` (unknown category, bad date, non-integer or negative
+price, `from` after `to`, `minPrice` above `maxPrice`), `401 UNAUTHENTICATED`
+
+Implementation note: register this route before any `/:id` route.
+
+#### `POST /api/events` (admin)
+
+Body:
+
+```json
+{
+  "code": "ROCK-2027",
+  "name": "Rock Night",
+  "venue": "City Arena",
+  "category": "concert",
+  "startsAt": "2027-03-01T18:30:00.000Z",
+  "ticketPriceCents": 4999,
+  "seatsAvailable": 200
+}
+```
+
+- `code`: 1 to 20 characters of letters, digits and `-`. Stored uppercase and
+  unique ignoring case.
+- `name`, `venue`: non-empty strings.
+- `startsAt`: must be in the future.
+- `ticketPriceCents`, `seatsAvailable`: integers, 0 or more.
+
+`201`: `{ "event": Event }`
+
+Errors: `400 VALIDATION_ERROR`, `401 UNAUTHENTICATED`, `403 FORBIDDEN`,
+`409 EVENT_CODE_TAKEN`
+
+#### `PUT /api/events/:id` (admin)
+
+Body: same as create, every field required (full replace). Keeping the event's
+own code is allowed.
+
+`200`: `{ "event": Event }`
+
+Errors: `400 VALIDATION_ERROR`, `401 UNAUTHENTICATED`, `403 FORBIDDEN`,
+`404 EVENT_NOT_FOUND`, `409 EVENT_CODE_TAKEN`
+
+#### `DELETE /api/events/:id` (admin)
+
+`204`: no body. Cancelled bookings of the event are deleted with it.
+
+Errors: `401 UNAUTHENTICATED`, `403 FORBIDDEN`, `404 EVENT_NOT_FOUND`,
+`409 EVENT_HAS_BOOKINGS` (any confirmed booking exists)
+
+#### `POST /api/events/:id/add-seats` (admin)
+
+Body: `{ "seats": 50 }`, an integer from 1 to 100000.
+
+`200`: `{ "event": Event }`
+
+Errors: `400 VALIDATION_ERROR`, `401 UNAUTHENTICATED`, `403 FORBIDDEN`,
+`404 EVENT_NOT_FOUND`, `409 EVENT_ALREADY_STARTED`
+
+### Bookings
+
+#### `POST /api/events/:id/book` (logged in, admins included)
+
+Body: `{ "tickets": 2 }`. Must be a JSON integer of at least 1. `"2"`, `2.5`, `0`,
+negatives and a missing value are all `400`.
+
+`201`: `{ "booking": Booking }`. Seats available drop by `tickets`.
+
+Checks, in order: `400 VALIDATION_ERROR`, `401 UNAUTHENTICATED`,
+`404 EVENT_NOT_FOUND`, `409 EVENT_ALREADY_STARTED`, `409 INSUFFICIENT_SEATS`.
+On any error, seats available do not change.
+
+Concurrency: the seat decrement is a single conditional `UPDATE` inside a
+transaction, so concurrent requests cannot oversell.
+
+#### `GET /api/bookings/me` (logged in)
+
+`200`: `{ "bookings": Booking[] }`. Only the caller's bookings, newest first,
+cancelled ones included.
+
+Errors: `401 UNAUTHENTICATED`
+
+#### `POST /api/bookings/:id/cancel` (logged in, owner only)
+
+No body.
+
+`200`: `{ "booking": Booking }` with `status: "cancelled"`. The booking's tickets
+are returned to the event's seats available.
+
+Checks, in order: `401 UNAUTHENTICATED`, `404 BOOKING_NOT_FOUND`,
+`403 NOT_BOOKING_OWNER`, `409 BOOKING_ALREADY_CANCELLED`,
+`409 EVENT_ALREADY_STARTED`
