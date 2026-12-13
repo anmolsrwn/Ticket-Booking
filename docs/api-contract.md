@@ -137,8 +137,8 @@ Query parameters, all optional:
 | `name`     | Partial, case-insensitive match                 |
 | `venue`    | Partial, case-insensitive match                 |
 | `category` | One of the `Category` values                    |
-| `from`     | ISO date or datetime, inclusive lower bound     |
-| `to`       | ISO date or datetime, inclusive upper bound     |
+| `from`     | ISO date or datetime, inclusive lower bound. A date alone means the start of that day (UTC) |
+| `to`       | ISO date or datetime, inclusive upper bound. A date alone covers that whole day (UTC)      |
 | `minPrice` | Integer **cents**, inclusive lower bound        |
 | `maxPrice` | Integer **cents**, inclusive upper bound        |
 
