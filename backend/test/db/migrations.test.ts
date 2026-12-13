@@ -1,3 +1,6 @@
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { pool } from '../../src/db/pool';
 import { runMigrations } from '../../src/db/migrate';
 
@@ -49,5 +52,18 @@ describe('database migrations', () => {
 
   it('never lets seats available go below zero', async () => {
     await expect(insertEvent('NEG-1', -1)).rejects.toThrow(/seats_available/);
+  });
+
+  it('rolls back a failing migration and does not record it', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'migrations-'));
+    await writeFile(path.join(dir, '900_good.sql'), 'CREATE TABLE migration_probe (id INT);');
+    await writeFile(path.join(dir, '901_bad.sql'), 'CREATE TABLE half_done (id INT); THIS IS NOT SQL;');
+
+    await expect(runMigrations(dir)).rejects.toThrow();
+
+    expect(await tableNames()).toContain('migration_probe');
+    expect(await tableNames()).not.toContain('half_done');
+    const { rows } = await pool.query("SELECT name FROM schema_migrations WHERE name LIKE '90%' ORDER BY name");
+    expect(rows.map((row) => row.name)).toEqual(['900_good.sql']);
   });
 });

@@ -46,6 +46,14 @@ describe('requireAuth', () => {
     expect(response.body.error.code).toBe('UNAUTHENTICATED');
   });
 
+  it('rejects a token with an unknown role', async () => {
+    const odd = jwt.sign({ sub: userId, role: 'superuser' }, process.env.JWT_SECRET!);
+
+    const response = await request(app).get('/protected').set('Authorization', `Bearer ${odd}`);
+
+    expect(response.status).toBe(401);
+  });
+
   it('rejects an expired token', async () => {
     const expired = jwt.sign({ sub: userId, role: 'user' }, process.env.JWT_SECRET!, { expiresIn: -10 });
 

@@ -64,7 +64,7 @@ export interface CancellationCheck {
 
 /** Plain SQL access to bookings. Write methods take the transaction's client. */
 export const bookingRepository = {
-  async findById(id: string, db: Queryable = pool): Promise<Booking | null> {
+  async findById(id: string, db: Queryable): Promise<Booking | null> {
     const { rows } = await db.query<BookingRow>(`${SELECT_BOOKING} WHERE b.id = $1`, [id]);
     return rows[0] ? toBooking(rows[0]) : null;
   },

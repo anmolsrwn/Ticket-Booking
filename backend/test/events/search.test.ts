@@ -70,12 +70,22 @@ describe('GET /api/events/search', () => {
     expect(await searchCodes({ from: '2030-03-01T19:00:01.000Z' })).toEqual(['DEVCONF', 'DERBY', 'HAMLET']);
   });
 
+  it('treats a full datetime "to" as an exact inclusive bound', async () => {
+    expect(await searchCodes({ to: '2030-03-10T09:00:00.000Z' })).toEqual(['ROCK', 'DEVCONF']);
+    expect(await searchCodes({ to: '2030-03-10T08:59:59.999Z' })).toEqual(['ROCK']);
+  });
+
   it('filters by an inclusive price range in cents', async () => {
     expect(await searchCodes({ minPrice: '5000', maxPrice: '7500' })).toEqual(['ROCK', 'HAMLET']);
   });
 
   it('combines filters', async () => {
     expect(await searchCodes({ category: 'concert', venue: 'arena', maxPrice: '5000' })).toEqual(['ROCK']);
+  });
+
+  it('matches % and _ literally instead of as wildcards', async () => {
+    expect(await searchCodes({ name: '%' })).toEqual([]);
+    expect(await searchCodes({ name: 'R_ck' })).toEqual([]);
   });
 
   it('returns an empty list when nothing matches', async () => {
