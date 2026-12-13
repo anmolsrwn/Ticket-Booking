@@ -3,6 +3,7 @@ import type { EventSearch } from '../api/events';
 import { CATEGORIES, type Category } from '../api/types';
 import { parsePriceToCents } from '../lib/format';
 import { FormField } from './FormField';
+import { SelectField } from './SelectField';
 
 const EMPTY = { name: '', venue: '', category: '', from: '', to: '', minPrice: '', maxPrice: '' };
 type Fields = typeof EMPTY;
@@ -61,35 +62,23 @@ export function SearchForm({ onSearch, onClear }: SearchFormProps) {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <FormField label="Name" value={fields.name} onChange={set('name')} placeholder="e.g. Rock Night" />
         <FormField label="Venue" value={fields.venue} onChange={set('venue')} placeholder="e.g. City Arena" />
-        <div>
-          <label htmlFor="search-category" className="mb-1 block text-sm font-medium text-slate-700">
-            Category
-          </label>
-          <select
-            id="search-category"
-            value={fields.category}
-            onChange={set('category')}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm capitalize"
-          >
-            <option value="">Any category</option>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField
+          label="Category"
+          value={fields.category}
+          onChange={set('category')}
+          options={[{ value: '', label: 'Any category' }, ...CATEGORIES.map((c) => ({ value: c, label: c }))]}
+        />
         <div className="grid grid-cols-2 gap-3">
           <FormField label="Min price" inputMode="decimal" value={fields.minPrice} error={errors.minPrice} onChange={set('minPrice')} />
           <FormField label="Max price" inputMode="decimal" value={fields.maxPrice} error={errors.maxPrice} onChange={set('maxPrice')} />
         </div>
         <FormField label="From" type="date" value={fields.from} error={errors.from} onChange={set('from')} />
         <FormField label="To" type="date" value={fields.to} error={errors.to} onChange={set('to')} />
-        <div className="flex items-end gap-2 lg:col-span-2">
-          <button type="submit" className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+        <div className="flex items-end gap-2 sm:col-span-2">
+          <button type="submit" className="flex-1 rounded-md sm:flex-none bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
             Search
           </button>
-          <button type="button" onClick={clear} className="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">
+          <button type="button" onClick={clear} className="flex-1 rounded-md sm:flex-none border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">
             Clear
           </button>
         </div>
