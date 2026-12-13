@@ -84,12 +84,12 @@ describe('upcoming events', () => {
   });
 
   it('shows an error and retries', async () => {
+    mockList([rock]);
     server.use(
       http.get('/api/events', () => HttpResponse.json(apiError('INTERNAL_ERROR', 'Unexpected server error'), { status: 500 }), {
         once: true,
       }),
     );
-    mockList([rock]);
     renderApp('/');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Unexpected server error');
