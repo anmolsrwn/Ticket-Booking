@@ -17,6 +17,11 @@ export default defineConfig({
     env: { TZ: 'UTC' },
     css: true,
     passWithNoTests: true,
-    coverage: { include: ['src/**/*.{ts,tsx}'], exclude: ['src/main.tsx', 'src/test/**'] },
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/main.tsx', 'src/test/**'],
+      // The suite must keep every coverage metric at 95% or more.
+      thresholds: { statements: 95, branches: 95, functions: 95, lines: 95 },
+    },
   },
 });

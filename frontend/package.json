@@ -11,7 +11,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:report": "vitest run --coverage --coverage.reporter=text-summary --coverage.reporter=json-summary --reporter=default --reporter=json --outputFile.json=coverage/test-results.json; node ../scripts/write-test-report.mjs --title Frontend --results coverage/test-results.json --coverage coverage/coverage-summary.json --root . --out ../docs/frontend-test-report.md --command \"cd frontend && npm run test:report\""
   },
   "dependencies": {
     "react": "^19.3.1",
