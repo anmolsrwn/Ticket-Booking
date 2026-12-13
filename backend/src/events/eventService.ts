@@ -1,6 +1,6 @@
 import { withTransaction } from '../db/transaction';
 import { ApiError } from '../http/errors';
-import { isUuid } from '../http/ids';
+import { assertUuid } from '../http/ids';
 import { validate } from '../http/validate';
 import { eventAlreadyStarted, eventNotFound } from './eventErrors';
 import { eventRepository, isDuplicateCode } from './eventRepository';
@@ -8,10 +8,6 @@ import { addSeatsSchema, eventInputSchema, searchQuerySchema } from './eventSche
 import type { Event } from './types';
 
 const codeTaken = () => new ApiError(409, 'EVENT_CODE_TAKEN', 'Another event already uses this code');
-
-function assertId(id: string): void {
-  if (!isUuid(id)) throw eventNotFound();
-}
 
 /** Turns a duplicate-code database error into the contract's 409. */
 async function guardCode<T>(write: () => Promise<T>): Promise<T> {
@@ -37,7 +33,7 @@ export function createEvent(body: unknown): Promise<Event> {
 }
 
 export async function replaceEvent(id: string, body: unknown): Promise<Event> {
-  assertId(id);
+  assertUuid(id, eventNotFound);
   const input = validate(eventInputSchema, body, 'Invalid event');
   const event = await guardCode(() => eventRepository.replace(id, input));
   if (!event) throw eventNotFound();
@@ -49,7 +45,7 @@ export async function replaceEvent(id: string, body: unknown): Promise<Event> {
  * first, so a booking cannot be made between the check and the delete.
  */
 export async function deleteEvent(id: string): Promise<void> {
-  assertId(id);
+  assertUuid(id, eventNotFound);
   await withTransaction(async (client) => {
     const locked = await client.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [id]);
     if (locked.rowCount === 0) throw eventNotFound();
@@ -67,7 +63,7 @@ export async function deleteEvent(id: string): Promise<void> {
 }
 
 export async function addSeats(id: string, body: unknown): Promise<Event> {
-  assertId(id);
+  assertUuid(id, eventNotFound);
   const { seats } = validate(addSeatsSchema, body, 'Invalid number of seats');
   const event = await eventRepository.addSeatsIfNotStarted(id, seats);
   if (event) return event;
