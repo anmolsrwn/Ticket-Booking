@@ -1,5 +1,6 @@
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { config } from '../config';
+import { isUuid } from '../http/ids';
 import type { AuthUser, Role } from './types';
 
 /** Issues a JWT whose payload is `{ sub: userId, role }`. */
@@ -12,7 +13,7 @@ export function signToken(user: AuthUser): string {
 export function verifyToken(token: string): AuthUser | null {
   try {
     const payload = jwt.verify(token, config.jwtSecret);
-    if (typeof payload === 'string' || typeof payload.sub !== 'string') return null;
+    if (typeof payload === 'string' || typeof payload.sub !== 'string' || !isUuid(payload.sub)) return null;
     const role = payload.role as Role;
     if (role !== 'user' && role !== 'admin') return null;
     return { id: payload.sub, role };

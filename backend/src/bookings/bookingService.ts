@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isForeignKeyViolation } from '../db/errors';
 import { withTransaction } from '../db/transaction';
 import { eventAlreadyStarted, eventNotFound } from '../events/eventErrors';
 import { eventRepository } from '../events/eventRepository';
@@ -39,7 +40,15 @@ export async function bookTickets(userId: string, eventId: string, body: unknown
       );
     }
 
-    const bookingId = await bookingRepository.insert(db, { userId, eventId, tickets, unitPriceCents });
+    // The token can outlive its user. Rolling back here also gives the seats back.
+    const bookingId = await bookingRepository
+      .insert(db, { userId, eventId, tickets, unitPriceCents })
+      .catch((error: unknown) => {
+        if (isForeignKeyViolation(error, 'bookings_user_id_fkey')) {
+          throw new ApiError(401, 'UNAUTHENTICATED', 'Your account no longer exists. Please log in again');
+        }
+        throw error;
+      });
     return (await bookingRepository.findById(bookingId, db))!;
   });
 }
