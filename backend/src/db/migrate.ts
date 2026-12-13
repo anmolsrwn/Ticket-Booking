@@ -9,7 +9,7 @@ const MIGRATIONS_DIR = path.resolve(__dirname, '..', '..', 'db', 'migrations');
  * Each file runs in its own transaction and is recorded in
  * `schema_migrations`, so running this again skips what is already applied.
  */
-export async function runMigrations(): Promise<string[]> {
+export async function runMigrations(migrationsDir: string = MIGRATIONS_DIR): Promise<string[]> {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       name       TEXT PRIMARY KEY,
@@ -19,13 +19,13 @@ export async function runMigrations(): Promise<string[]> {
   const { rows } = await pool.query<{ name: string }>('SELECT name FROM schema_migrations');
   const applied = new Set(rows.map((row) => row.name));
 
-  const files = (await readdir(MIGRATIONS_DIR)).filter((file) => file.endsWith('.sql')).sort();
+  const files = (await readdir(migrationsDir)).filter((file) => file.endsWith('.sql')).sort();
   const newlyApplied: string[] = [];
 
   for (const file of files) {
     if (applied.has(file)) continue;
 
-    const sql = await readFile(path.join(MIGRATIONS_DIR, file), 'utf8');
+    const sql = await readFile(path.join(migrationsDir, file), 'utf8');
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
