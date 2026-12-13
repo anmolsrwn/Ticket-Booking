@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { Event } from '../api/types';
+import { bookability } from '../lib/bookability';
 import { formatDateTime, formatPrice, plural } from '../lib/format';
 
 const categoryStyles: Record<Event['category'], string> = {
@@ -9,9 +10,10 @@ const categoryStyles: Record<Event['category'], string> = {
   theatre: 'bg-amber-100 text-amber-800',
 };
 
-export function EventCard({ event }: { event: Event }) {
+export function EventCard({ event, onBook }: { event: Event; onBook(event: Event): void }) {
   const headingId = useId();
   const soldOut = event.seatsAvailable === 0;
+  const status = bookability(event);
   return (
     <article aria-labelledby={headingId} className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -33,6 +35,15 @@ export function EventCard({ event }: { event: Event }) {
           {soldOut ? 'Sold out' : `${plural(event.seatsAvailable, 'seat', 'seats')} left`}
         </span>
       </div>
+      {!status.canBook && status.reason === 'started' && <p className="mt-2 text-sm text-amber-700">This event has already started.</p>}
+      <button
+        type="button"
+        disabled={!status.canBook}
+        onClick={() => onBook(event)}
+        className="mt-4 rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
+      >
+        Book
+      </button>
     </article>
   );
 }
