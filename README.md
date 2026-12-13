@@ -10,7 +10,7 @@ cancel their own bookings. Admins create, edit and delete events and add seats.
 
 ## Features
 
-- **Accounts:** register and log in with JWT. Sign-ups are always regular users; the admin comes from a seed script.
+- **Accounts:** register and log in with JWT, or Continue with Google. Sign-ups (Google ones included) are always regular users; the admin comes from a seed script.
 - **Events:** upcoming events only, soonest first, with search by name, venue, category, date range and price range.
 - **Booking:** book any number of tickets up to the seats left. Booking is blocked once an event has started or sold out. Seats are taken in one transaction with a conditional update, so concurrent buyers cannot oversell.
 - **My bookings:** see every booking with its status. Only the owner can cancel, and only before the event starts; cancelling returns the seats.
@@ -22,7 +22,7 @@ cancel their own bookings. Admins create, edit and delete events and add seats.
 | Part     | Choice                                                                 |
 | -------- | ---------------------------------------------------------------------- |
 | Backend  | Node.js, TypeScript, Express 5, Zod, `pg` with plain SQL (no ORM)      |
-| Auth     | JWT (`jsonwebtoken`) and `bcryptjs`                                    |
+| Auth     | JWT (`jsonwebtoken`), `bcryptjs`, Google ID tokens verified with `google-auth-library` |
 | Database | PostgreSQL: `booking_dev` for the app, `booking_test` for tests        |
 | Frontend | React 19, Vite, TypeScript, Tailwind CSS v4, React Router              |
 | Tests    | Jest + Supertest against a real Postgres DB; Vitest + React Testing Library + MSW |
@@ -73,6 +73,38 @@ npm run dev               # http://localhost:5173, proxies /api to the backend
 Open http://localhost:5173. Register a user, or log in with `ADMIN_EMAIL` and
 `ADMIN_PASSWORD` from `backend/.env` to reach the Admin screens.
 
+### 4. Sign in with Google (optional)
+
+The login and register pages show **Continue with Google** once a Google OAuth
+client ID is configured. Without one the button is hidden and the server answers
+`503 GOOGLE_SIGN_IN_DISABLED`; everything else works as before.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/apis/credentials),
+   create or pick a project and set up the OAuth consent screen (External, app name,
+   your email as support contact; add yourself as a test user while it is in Testing).
+2. Under **Credentials > Create credentials > OAuth client ID**, choose
+   **Web application**.
+3. Under **Authorized JavaScript origins** add `http://localhost:5173` (and
+   `http://localhost` too, which Google needs for local development). No
+   redirect URI is needed, because the button returns the token to the page.
+4. Copy the client ID (it ends in `.apps.googleusercontent.com`) into
+   `GOOGLE_CLIENT_ID` in `backend/.env` and `VITE_GOOGLE_CLIENT_ID` in
+   `frontend/.env.local`, then restart both dev servers.
+
+```bash
+# backend/.env
+GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+# frontend/.env.local (copy frontend/.env.example)
+VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+```
+
+Run `npm run migrate` in `backend` after pulling this change: migration
+`002_google_sign_in.sql` makes the password optional and adds the Google id column.
+The browser gets an ID token from Google and the backend verifies it (signature,
+expiry, and that it was issued for your client ID) before issuing the app's own JWT.
+A new Google user is always a regular user; signing in with the email of an existing
+account links Google to it and keeps its role.
+
 ### Running the tests
 
 ```bash
@@ -84,10 +116,10 @@ cd frontend && npm test   # no backend needed; the API is mocked with MSW
 
 | Suite    | Tests | Statements | Branches | Functions | Lines | Report |
 | -------- | ----: | ---------: | -------: | --------: | ----: | ------ |
-| Backend (Jest + Supertest, real Postgres) | 181 | 100% | 100% | 100% | 100% | [backend-test-report.md](docs/test-report/backend-test-report.md) |
-| Frontend (Vitest + RTL + MSW) | 97 | 99.1% | 96.8% | 98.5% | 99.7% | [frontend-test-report.md](docs/frontend-test-report.md) |
+| Backend (Jest + Supertest, real Postgres) | 204 | 100% | 100% | 100% | 100% | [backend-test-report.md](docs/test-report/backend-test-report.md) |
+| Frontend (Vitest + RTL + MSW) | 107 | 99.2% | 96.9% | 98.6% | 99.8% | [frontend-test-report.md](docs/frontend-test-report.md) |
 
-All 278 tests pass, and both suites fail if any coverage metric drops below 95%.
+All 311 tests pass, and both suites fail if any coverage metric drops below 95%.
 Regenerate the reports with `cd backend && npm run test:report` and
 `cd frontend && npm run test:report`.
 

@@ -36,18 +36,20 @@ Every error response has this shape:
 | 400  | `VALIDATION_ERROR`          | Invalid body, query string or malformed JSON              |
 | 401  | `UNAUTHENTICATED`           | Missing, invalid or expired token                         |
 | 401  | `INVALID_CREDENTIALS`       | Login with wrong email or password                        |
+| 401  | `INVALID_GOOGLE_TOKEN`      | Google ID token is invalid, or its email is not verified  |
 | 403  | `FORBIDDEN`                 | Non-admin calling an admin route                          |
 | 403  | `NOT_BOOKING_OWNER`         | Cancelling someone else's booking (admins included)       |
 | 404  | `EVENT_NOT_FOUND`           | Unknown event id                                          |
 | 404  | `BOOKING_NOT_FOUND`         | Unknown booking id                                        |
 | 404  | `ROUTE_NOT_FOUND`           | No such route                                             |
-| 409  | `EMAIL_TAKEN`               | Register with an email that already exists                |
+| 409  | `EMAIL_TAKEN`               | Register with an email that already exists, or Google sign-in with an email linked to another Google account |
 | 409  | `EVENT_CODE_TAKEN`          | Create or update with an event code already in use        |
 | 409  | `EVENT_ALREADY_STARTED`     | Book, cancel or add seats at or after the event start     |
 | 409  | `INSUFFICIENT_SEATS`        | Tickets requested exceed seats available (incl. sold out) |
 | 409  | `BOOKING_ALREADY_CANCELLED` | Cancelling a booking that is already cancelled            |
 | 409  | `EVENT_HAS_BOOKINGS`        | Deleting an event that has confirmed bookings             |
 | 500  | `INTERNAL_ERROR`            | Unexpected server error (no internals leaked)             |
+| 503  | `GOOGLE_SIGN_IN_DISABLED`   | Google sign-in called but `GOOGLE_CLIENT_ID` is not set   |
 
 ## Shared shapes
 
@@ -117,7 +119,26 @@ Body: `{ "email": string, "password": string }`
 `200`: `{ "user": User, "token": string }`
 
 Errors: `400 VALIDATION_ERROR`, `401 INVALID_CREDENTIALS` (same error whether the
-email or the password is wrong)
+email or the password is wrong, and also for an account that only signs in with Google)
+
+#### `POST /api/auth/google` (public)
+
+Body: `{ "credential": string }`, the ID token (a JWT) that Google's
+"Sign in with Google" button returns to the browser.
+
+- The server verifies the token with Google (signature, expiry, issuer, and that its
+  audience is `GOOGLE_CLIENT_ID`) and requires a verified email.
+- The user is found by their Google account id (`sub`). Failing that, an existing
+  account with the same email (ignoring case) is linked to Google and keeps its role.
+  Otherwise a new account is created with role `user` and no password. Google
+  sign-in never creates an admin.
+- The response is the same as login: the app's own JWT, not Google's token.
+
+`200`: `{ "user": User, "token": string }`
+
+Errors: `400 VALIDATION_ERROR` (missing `credential`), `401 INVALID_GOOGLE_TOKEN`,
+`409 EMAIL_TAKEN` (the email is linked to a different Google account),
+`503 GOOGLE_SIGN_IN_DISABLED`
 
 ### Events
 
