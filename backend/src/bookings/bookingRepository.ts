@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg';
+import { isForeignKeyViolation } from '../db/errors';
 import { pool } from '../db/pool';
 import type { Category } from '../events/types';
 import type { Booking, BookingStatus } from './types';
@@ -68,6 +69,13 @@ export const bookingRepository = {
     return rows[0] ? toBooking(rows[0]) : null;
   },
 
+  /** Like findById, for a booking this transaction just wrote. */
+  async getById(id: string, db: Queryable): Promise<Booking> {
+    const booking = await this.findById(id, db);
+    if (!booking) throw new Error(`Booking ${id} vanished inside its own transaction`);
+    return booking;
+  },
+
   async findByUser(userId: string): Promise<Booking[]> {
     const { rows } = await pool.query<BookingRow>(
       `${SELECT_BOOKING} WHERE b.user_id = $1 ORDER BY b.booked_at DESC, b.id`,
@@ -98,16 +106,22 @@ export const bookingRepository = {
     );
   },
 
+  /** Inserts a confirmed booking. Returns null when the user no longer exists. */
   async insert(
     db: Queryable,
     input: { userId: string; eventId: string; tickets: number; unitPriceCents: number },
-  ): Promise<string> {
-    const { rows } = await db.query<{ id: string }>(
-      `INSERT INTO bookings (user_id, event_id, tickets, unit_price_cents, total_price_cents)
-       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-      [input.userId, input.eventId, input.tickets, input.unitPriceCents, input.tickets * input.unitPriceCents],
-    );
-    return rows[0].id;
+  ): Promise<string | null> {
+    try {
+      const { rows } = await db.query<{ id: string }>(
+        `INSERT INTO bookings (user_id, event_id, tickets, unit_price_cents, total_price_cents)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+        [input.userId, input.eventId, input.tickets, input.unitPriceCents, input.tickets * input.unitPriceCents],
+      );
+      return rows[0].id;
+    } catch (error) {
+      if (isForeignKeyViolation(error, 'bookings_user_id_fkey')) return null;
+      throw error;
+    }
   },
 
   /** Reads and row-locks a booking so concurrent cancels are serialised. */

@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import type { AuthUser } from '../auth/types';
 import { verifyToken } from '../auth/tokens';
 import { ApiError } from './errors';
 
@@ -21,4 +22,10 @@ export function requireAdmin(req: Request, _res: Response, next: NextFunction): 
     return;
   }
   next();
+}
+
+/** The logged-in user for a route behind requireAuth. */
+export function currentUser(req: Request): AuthUser {
+  if (!req.user) throw new ApiError(401, 'UNAUTHENTICATED', 'A valid login token is required');
+  return req.user;
 }
