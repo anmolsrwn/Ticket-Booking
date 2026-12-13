@@ -165,28 +165,47 @@ first, so the backend and frontend could be built in parallel against it.
 
 ### Tools
 
-- **Claude (Anthropic), through Claude Code** <!-- TODO(Anmol): add any other AI tools you used -->
+- **Claude (Anthropic), through Claude Code**
 
 ### How I used them
 
-- **Planning:** turned the kata brief into a checklist and an API contract
-  ([docs/api-contract.md](docs/api-contract.md)), deciding the open questions with
-  me (money in cents, full-replace updates, owner-only cancel, blocking deletes
-  with bookings) before any code was written.
-- **Tests first:** wrote the failing tests for each feature (Jest + Supertest on
-  the backend, Vitest + React Testing Library + MSW on the frontend), committed
-  red, then the implementation, then refactors.
-- **Implementation:** generated the backend (routes, services, SQL repositories,
-  transactions) and the frontend screens against the contract, which I reviewed.
-- **Verification:** ran the real app end to end in a headless browser on both
-  desktop and mobile sizes, and took the screenshots above.
-- **Documentation:** drafted these READMEs and the test report scripts.
+- **Planning & API contract:** Before writing code, I used Claude to break the
+  kata brief into a checklist and turn our decisions into
+  [docs/api-contract.md](docs/api-contract.md) (storing money in cents,
+  full-replace event updates, owner-only cancellations, and blocking deletes on
+  events with bookings).
+- **Tests first:** We followed Red-Green-Refactor across the project, writing
+  and committing failing tests first (Jest + Supertest for the backend, Vitest +
+  React Testing Library + MSW for the frontend), then implementation, then
+  refactors.
+- **Implementation:** Claude generated the backend (routes, services, SQL
+  repositories, transactions) and frontend screens against the contract, and I
+  reviewed each step against the expected behavior.
+- **Verification & docs:** We verified user and admin flows end to end with
+  Playwright against `booking_dev` (which produced the screenshots above), added
+  the 95% coverage threshold and report scripts, and drafted the docs.
 
-Every commit where AI helped carries a `Co-authored-by` trailer, and the full,
+Every commit where AI assisted carries a `Co-authored-by` trailer, and the raw,
 unedited chat history is in [prompts/](prompts/).
 
 ### Reflection
 
-<!-- TODO(Anmol): write your reflection on how AI affected your workflow, in your own words. -->
+Working with AI mostly shifted my effort from typing out boilerplate to
+reviewing behavior, edge cases, and structure. Writing the API contract first
+made the biggest difference. Because `docs/api-contract.md` was already agreed
+on before implementation started, the backend and frontend sessions stayed
+aligned without drifting into mismatched payloads or status codes.
 
-_To be written._
+Sticking to small Red-Green-Refactor commits also kept things manageable. Seeing
+a failing test commit first made it easy to verify what each feature was
+supposed to do before reviewing the implementation commit. That approach helped
+catch real edge cases too, like concurrent seat booking inside a single
+transaction, rejecting oversized numbers above Postgres integer limits with a
+400 instead of letting them fail with a 500, and blocking deletes on events
+with active bookings.
+
+The main limitation is that AI output still needs careful checking. Even when
+tests pass, I had to review the contract details, error responses, and UI flows
+myself to be sure nothing was skipped or subtly wrong. Used this way, Claude
+saved a lot of time on setup, test coverage, and repetitive wiring, while I
+handled the design decisions, direction, and verification.
