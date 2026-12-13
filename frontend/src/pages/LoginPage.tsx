@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { FormField } from '../components/FormField';
-import { AuthForm } from './AuthLayout';
+import { AuthForm } from './AuthForm';
 
 export function LoginPage() {
   const { login } = useAuth();

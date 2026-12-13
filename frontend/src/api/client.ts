@@ -20,6 +20,9 @@ export interface RequestOptions {
   query?: Record<string, string | undefined>;
 }
 
+/** A request function that already carries the session token (see AuthProvider). */
+export type AuthedRequest = <T>(path: string, options?: Omit<RequestOptions, 'token'>) => Promise<T>;
+
 /** Calls the API and returns the parsed JSON body, or throws ApiError. */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, token, query } = options;
