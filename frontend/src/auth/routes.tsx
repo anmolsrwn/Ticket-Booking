@@ -17,3 +17,17 @@ export function GuestOnly() {
   if (user) return <Navigate to={from} replace />;
   return <Outlet />;
 }
+
+/** Admin screens: regular users get an explanation instead. */
+export function RequireAdmin() {
+  const { user } = useAuth();
+  if (user?.role !== 'admin') {
+    return (
+      <section className="space-y-2">
+        <h1 className="text-2xl font-bold">Admins only</h1>
+        <p className="text-slate-600">You need an admin account to manage events.</p>
+      </section>
+    );
+  }
+  return <Outlet />;
+}

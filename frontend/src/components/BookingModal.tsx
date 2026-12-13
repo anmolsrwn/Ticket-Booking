@@ -1,10 +1,11 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { bookEvent } from '../api/bookings';
 import { errorMessage } from '../api/client';
 import type { Booking, Event } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { formatDateTime, formatPrice, plural } from '../lib/format';
 import { Alert } from './Alert';
+import { Modal } from './Modal';
 
 interface BookingModalProps {
   event: Event;
@@ -22,18 +23,11 @@ export function ticketError(input: string, seatsAvailable: number): string | nul
 
 export function BookingModal({ event, onClose, onSeatsChanged }: BookingModalProps) {
   const { request } = useAuth();
-  const titleId = useId();
   const inputId = useId();
   const [tickets, setTickets] = useState('1');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [booking, setBooking] = useState<Booking | null>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const invalid = ticketError(tickets, event.seatsAvailable);
   const count = invalid ? 0 : Number(tickets);
@@ -54,17 +48,7 @@ export function BookingModal({ event, onClose, onSeatsChanged }: BookingModalPro
   }
 
   return (
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-slate-900/50 p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 id={titleId} className="text-xl font-bold">
-          Book {event.name}
-        </h2>
+    <Modal title={`Book ${event.name}`} onClose={onClose}>
         <p className="text-sm text-slate-600">
           {event.venue} · <time dateTime={event.startsAt}>{formatDateTime(event.startsAt)}</time>
         </p>
@@ -113,7 +97,7 @@ export function BookingModal({ event, onClose, onSeatsChanged }: BookingModalPro
               <span>Total</span>
               <span data-testid="booking-total">{formatPrice(event.ticketPriceCents * count)}</span>
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button type="button" onClick={onClose} className="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">
                 Cancel
               </button>
@@ -127,7 +111,6 @@ export function BookingModal({ event, onClose, onSeatsChanged }: BookingModalPro
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 }
