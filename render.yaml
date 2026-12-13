@@ -1,0 +1,35 @@
+# Render Blueprint: one Postgres database and one web service that runs the API
+# and serves the built website from the same address.
+# Render dashboard > New > Blueprint > pick this repo and branch.
+databases:
+  - name: encore-db
+    plan: free
+    region: singapore
+    databaseName: booking
+    user: booking
+
+services:
+  - type: web
+    name: encore
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: cd frontend && npm ci && npm run build && cd ../backend && npm ci && npm run build
+    # Every start: apply new migrations, make sure the admin account and sample events exist, then serve.
+    startCommand: cd backend && npm run migrate && (npm run seed || true) && npm run seed:demo && npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: encore-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: STATIC_DIR
+        value: ../frontend/dist
+      - key: ADMIN_EMAIL
+        value: admin@example.com
+      # Render asks for this when the Blueprint is created (at least 8 characters).
+      - key: ADMIN_PASSWORD
+        sync: false

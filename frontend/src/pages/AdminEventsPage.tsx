@@ -13,21 +13,21 @@ import { formatDateTime, formatPrice, plural } from '../lib/format';
 type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; events: Event[] };
 type Dialog = { kind: 'create' } | { kind: 'edit' | 'delete' | 'seats'; event: Event } | null;
 
-const secondary = 'rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50';
+const secondary = 'rounded-lg border border-white/15 px-3 py-1.5 text-sm hover:bg-white/10';
 
 function AdminEventCard({ event, onAction }: { event: Event; onAction(d: Dialog): void }) {
   const headingId = useId();
   return (
-    <article aria-labelledby={headingId} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:flex-row md:items-center md:justify-between">
+    <article aria-labelledby={headingId} className="flex flex-col gap-3 rounded-2xl surface p-4 md:flex-row md:items-center md:justify-between">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h2 id={headingId} className="text-lg font-semibold">
             {event.name}
           </h2>
-          <span className="font-mono text-xs text-slate-500">{event.code}</span>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs capitalize text-slate-700">{event.category}</span>
+          <span className="font-mono text-xs text-neutral-500">{event.code}</span>
+          <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs capitalize text-neutral-300">{event.category}</span>
         </div>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-neutral-400">
           {event.venue} · <time dateTime={event.startsAt}>{formatDateTime(event.startsAt)}</time>
         </p>
         <p className="mt-1 text-sm">
@@ -41,7 +41,7 @@ function AdminEventCard({ event, onAction }: { event: Event; onAction(d: Dialog)
         <button type="button" className={secondary} onClick={() => onAction({ kind: 'seats', event })}>
           Add seats
         </button>
-        <button type="button" className="rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50" onClick={() => onAction({ kind: 'delete', event })}>
+        <button type="button" className="rounded-lg border border-red-500/40 px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/10" onClick={() => onAction({ kind: 'delete', event })}>
           Delete
         </button>
       </div>
@@ -66,12 +66,12 @@ function DeleteModal({ event, onClose, onConfirm }: { event: Event; onClose(): v
     <Modal title={`Delete ${event.name}?`} onClose={onClose}>
       <div className="mt-3 space-y-4">
         {error && <Alert>{error}</Alert>}
-        <p className="text-sm text-slate-700">This removes the event for good. Events with confirmed bookings cannot be deleted.</p>
+        <p className="text-sm text-neutral-300">This removes the event for good. Events with confirmed bookings cannot be deleted.</p>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onClose} className="rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">
+          <button type="button" onClick={onClose} className="rounded-lg border border-white/15 px-4 py-2 text-sm hover:bg-white/10">
             Keep event
           </button>
-          <button type="button" onClick={confirm} disabled={busy} className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
+          <button type="button" onClick={confirm} disabled={busy} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
             {busy ? 'Deleting…' : 'Yes, delete'}
           </button>
         </div>
@@ -117,19 +117,19 @@ export function AdminEventsPage() {
   }
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold tracking-tight">Manage events</h1>
-        <button type="button" onClick={() => setDialog({ kind: 'create' })} className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 sm:w-auto">
+        <h1 className="text-5xl font-semibold sm:text-6xl">Manage events</h1>
+        <button type="button" onClick={() => setDialog({ kind: 'create' })} className="w-full rounded-lg bg-white px-4 py-2 text-sm font-medium text-black hover:bg-white/85 sm:w-auto">
           New event
         </button>
       </div>
       {notice && <Alert tone="success">{notice}</Alert>}
-      {state.status === 'loading' && <p className="text-slate-500">Loading events…</p>}
+      {state.status === 'loading' && <p className="text-neutral-500">Loading events…</p>}
       {state.status === 'error' && <Alert>{state.message}</Alert>}
       {state.status === 'ready' &&
         (state.events.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-slate-500">No upcoming events. Create one to get started.</p>
+          <p className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-8 text-center text-neutral-500">No upcoming events. Create one to get started.</p>
         ) : (
           <ul className="space-y-3">
             {state.events.map((event) => (

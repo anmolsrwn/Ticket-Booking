@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "migrate": "tsx src/db/runMigrations.ts",
     "seed": "tsx src/db/seed.ts",
+    "seed:demo": "tsx src/db/seedDemoEvents.ts",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:coverage": "jest --coverage",

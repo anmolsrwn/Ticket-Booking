@@ -38,10 +38,10 @@ export function GoogleSignIn({ onError }: { onError(message: string): void }) {
   if (!clientId) return null;
   return (
     <div className="mt-4 space-y-4">
-      <div className="flex items-center gap-3 text-sm text-slate-500">
-        <span className="h-px flex-1 bg-slate-200" />
+      <div className="flex items-center gap-3 text-sm text-neutral-500">
+        <span className="h-px flex-1 bg-white/10" />
         or
-        <span className="h-px flex-1 bg-slate-200" />
+        <span className="h-px flex-1 bg-white/10" />
       </div>
       <div ref={container} className="flex min-h-10 justify-center" />
     </div>

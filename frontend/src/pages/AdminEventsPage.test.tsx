@@ -59,7 +59,7 @@ describe('admin access', () => {
   it('shows the Admin link only to admins', async () => {
     signIn(makeUser());
     mockList([]);
-    renderApp('/');
+    renderApp('/events');
     await screen.findByText(/no upcoming events/i);
     expect(screen.queryByRole('link', { name: /admin/i })).not.toBeInTheDocument();
   });
@@ -73,7 +73,7 @@ describe('admin access', () => {
   it('opens from the header for an admin', async () => {
     signIn(admin);
     mockList([rock]);
-    renderApp('/');
+    renderApp('/events');
     await screen.findByRole('article', { name: 'Rock Night' });
     await userEvent.click(screen.getByRole('link', { name: /admin/i }));
     expect(await screen.findByRole('heading', { level: 1, name: /manage events/i })).toBeInTheDocument();

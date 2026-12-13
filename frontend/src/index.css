@@ -1,1 +1,62 @@
 @import "tailwindcss";
+
+/*
+ * Dark, editorial look: black page, white type with tight tracking,
+ * white pill buttons and near-black cards with hairline borders.
+ */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv11", "ss01", "ss03";
+  }
+  body {
+    background: #000;
+    color: #fff;
+  }
+  h1 {
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+  }
+  h2 {
+    letter-spacing: -0.02em;
+  }
+  button,
+  a {
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      border-color 150ms ease;
+  }
+}
+
+@layer components {
+  /* A near-black surface with a hairline border. */
+  .surface {
+    background: #0f0f0f;
+    border: 1px solid rgb(255 255 255 / 0.08);
+  }
+}
+
+/* Slow zoom on the background photos while they show. */
+@keyframes hero-zoom {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1.14);
+  }
+}
+.hero-slide {
+  animation: hero-zoom 14s ease-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide {
+    animation: none;
+  }
+}

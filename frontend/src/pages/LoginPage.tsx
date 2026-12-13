@@ -42,7 +42,7 @@ export function LoginPage() {
       footer={
         <>
           New to Encore?{' '}
-          <Link to="/register" className="text-indigo-600 underline">
+          <Link to="/register" className="text-white underline">
             Create an account
           </Link>
         </>
