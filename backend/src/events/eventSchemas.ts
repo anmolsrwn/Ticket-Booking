@@ -4,8 +4,14 @@ import { CATEGORIES } from './types';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Largest value a Postgres INTEGER column can hold. */
+export const MAX_DB_INTEGER = 2_147_483_647;
+
 const wholeNumber = (field: string) =>
-  z.number({ error: `${field} must be a number` }).int(`${field} must be a whole number`);
+  z
+    .number({ error: `${field} must be a number` })
+    .int(`${field} must be a whole number`)
+    .max(MAX_DB_INTEGER, `${field} must be at most ${MAX_DB_INTEGER}`);
 
 const requiredText = (field: string) => z.string().trim().min(1, `${field} is required`);
 

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { withTransaction } from '../db/transaction';
 import { eventAlreadyStarted, eventNotFound } from '../events/eventErrors';
 import { eventRepository } from '../events/eventRepository';
+import { MAX_DB_INTEGER } from '../events/eventSchemas';
 import { ApiError } from '../http/errors';
 import { assertUuid } from '../http/ids';
 import { validate } from '../http/validate';
@@ -13,7 +14,8 @@ const bookSchema = z.object({
   tickets: z
     .number({ error: 'Tickets must be a whole number of at least 1' })
     .int('Tickets must be a whole number of at least 1')
-    .min(1, 'Tickets must be a whole number of at least 1'),
+    .min(1, 'Tickets must be a whole number of at least 1')
+    .max(MAX_DB_INTEGER, `Tickets must be at most ${MAX_DB_INTEGER}`),
 });
 
 const bookingNotFound = () => new ApiError(404, 'BOOKING_NOT_FOUND', 'Booking not found');
