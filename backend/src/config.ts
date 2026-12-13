@@ -1,0 +1,22 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+
+// Load backend/.env when present (Node's built-in loader, no extra dependency).
+const envFile = path.resolve(__dirname, '..', '.env');
+if (process.env.NODE_ENV !== 'test' && existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+}
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Missing required environment variable ${name}`);
+  }
+  return value;
+}
+
+/** Application settings, read once from the environment. */
+export const config = {
+  port: Number(process.env.PORT ?? 4000),
+  databaseUrl: required('DATABASE_URL'),
+};
