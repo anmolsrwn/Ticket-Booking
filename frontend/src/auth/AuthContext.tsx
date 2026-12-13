@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import * as authApi from '../api/auth';
-import { ApiError, apiRequest, type RequestOptions } from '../api/client';
+import { ApiError, apiRequest, type AuthedRequest, type RequestOptions } from '../api/client';
 import type { Session, User } from '../api/types';
 import { loadSession, saveSession } from './session';
 
@@ -10,7 +10,7 @@ interface AuthValue {
   register(name: string, email: string, password: string): Promise<void>;
   logout(): void;
   /** Calls a protected route with the session token. Logs out if the server rejects the token. */
-  request<T>(path: string, options?: Omit<RequestOptions, 'token'>): Promise<T>;
+  request: AuthedRequest;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
