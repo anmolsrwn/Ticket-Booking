@@ -80,7 +80,9 @@ const durationMs = Math.max(
   0,
   Math.max(...results.testResults.map((file) => file.endTime ?? 0)) - (results.startTime ?? 0),
 );
-const allPassed = results.numFailedTests === 0 && results.numFailedTestSuites === 0 && results.success !== false;
+// Counted per file, because Vitest's suite totals include every describe block.
+const allPassed =
+  results.numFailedTests === 0 && results.testResults.every((file) => file.status === 'passed') && results.success !== false;
 
 const report = `# ${args.title} test report
 
@@ -92,7 +94,7 @@ with Node.js ${process.version}.
 | | |
 | - | - |
 | Result | ${allPassed ? '✅ All tests passed' : '❌ Some tests failed'} |
-| Test files | ${results.numPassedTestSuites} passed / ${results.numTotalTestSuites} total |
+| Test files | ${results.testResults.filter((file) => file.status === 'passed').length} passed / ${results.testResults.length} total |
 | Tests | ${results.numPassedTests} passed, ${results.numFailedTests} failed, ${results.numPendingTests + (results.numTodoTests ?? 0)} skipped, ${results.numTotalTests} total |
 | Duration | ${(durationMs / 1000).toFixed(1)} s |
 | Statements | ${pct(coverage.total.statements)} |
