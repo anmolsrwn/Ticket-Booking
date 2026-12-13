@@ -1,7 +1,7 @@
-/** Display currency for prices. The API only ever deals in integer cents. */
-export const CURRENCY = 'USD';
+/** Display currency for prices: Indian rupees. The API deals in integer minor units (paise). */
+export const CURRENCY = 'INR';
 
-const priceFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: CURRENCY });
+const priceFormat = new Intl.NumberFormat('en-IN', { style: 'currency', currency: CURRENCY });
 const dateFormat = new Intl.DateTimeFormat('en-US', {
   weekday: 'short',
   day: 'numeric',
@@ -11,8 +11,11 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
   minute: '2-digit',
 });
 
-export function formatPrice(cents: number): string {
-  return priceFormat.format(cents / 100);
+const wholeFormat = new Intl.NumberFormat('en-IN', { style: 'currency', currency: CURRENCY, maximumFractionDigits: 0 });
+
+/** e.g. 149900 paise -> "₹1,499", and 4999 -> "₹49.99" (paise only when there are some). */
+export function formatPrice(paise: number): string {
+  return paise % 100 === 0 ? wholeFormat.format(paise / 100) : priceFormat.format(paise / 100);
 }
 
 /** Shows an ISO time in the viewer's own time zone. */

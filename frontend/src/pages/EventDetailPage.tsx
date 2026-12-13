@@ -109,7 +109,7 @@ export function EventDetailPage() {
             <ul className="max-w-2xl list-disc space-y-1 pl-5 text-neutral-400">
               <li>Show your booking reference at the venue. You can find it in My bookings.</li>
               <li>You can cancel from My bookings any time before the event starts, and the seats go back on sale.</li>
-              <li>Prices are per ticket and shown in US dollars.</li>
+              <li>Prices are per ticket and shown in Indian rupees (₹).</li>
             </ul>
           </section>
         </div>

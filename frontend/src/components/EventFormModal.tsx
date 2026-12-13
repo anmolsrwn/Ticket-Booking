@@ -119,7 +119,7 @@ export function EventFormModal({ event, onClose, onSave }: EventFormModalProps) 
         <FormField label="Venue" value={fields.venue} error={errors.venue} onChange={set('venue')} />
         <FormField label="Starts at" type="datetime-local" value={fields.startsAt} error={errors.startsAt} onChange={set('startsAt')} />
         <div className="grid grid-cols-2 gap-3">
-          <FormField label="Ticket price" inputMode="decimal" value={fields.price} error={errors.price} onChange={set('price')} />
+          <FormField label="Ticket price (₹)" inputMode="decimal" value={fields.price} error={errors.price} onChange={set('price')} />
           <FormField label="Seats" inputMode="numeric" value={fields.seats} error={errors.seats} onChange={set('seats')} />
         </div>
         <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">

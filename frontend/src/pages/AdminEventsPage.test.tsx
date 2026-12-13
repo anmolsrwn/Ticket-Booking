@@ -87,7 +87,7 @@ describe('managing events', () => {
     await openAdmin();
     const first = card('Rock Night');
     expect(first).toHaveTextContent('ROCK-2099');
-    expect(first).toHaveTextContent('$49.99');
+    expect(first).toHaveTextContent('₹49.99');
     expect(first).toHaveTextContent('200 seats');
     for (const action of [/edit/i, /add seats/i, /delete/i]) {
       expect(within(first).getByRole('button', { name: action })).toBeInTheDocument();
@@ -209,7 +209,7 @@ describe('managing events', () => {
       ticketPriceCents: 5500,
       seatsAvailable: 200,
     });
-    await waitFor(() => expect(card('Rock Night')).toHaveTextContent('$55.00'));
+    await waitFor(() => expect(card('Rock Night')).toHaveTextContent('₹55'));
   });
 
   it('deletes an event after confirming', async () => {

@@ -116,7 +116,7 @@ describe('event page', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Rock Night' })).toBeInTheDocument();
     const page = screen.getByRole('article', { name: 'Rock Night' });
     expect(page).toHaveTextContent('City Arena');
-    expect(page).toHaveTextContent('$49.99 per ticket');
+    expect(page).toHaveTextContent('₹49.99 per ticket');
     expect(page).toHaveTextContent('ROCK-2099');
     expect(page).toHaveTextContent(/only 5 seats left/i);
     expect(screen.getByRole('heading', { name: /about this event/i })).toBeInTheDocument();
@@ -168,13 +168,13 @@ describe('checkout: tickets step', () => {
     const summary = screen.getByRole('complementary', { name: /order summary/i });
     expect(summary).toHaveTextContent('Rock Night');
     expect(summary).toHaveTextContent('City Arena');
-    expect(screen.getByTestId('booking-total')).toHaveTextContent('$49.99');
+    expect(screen.getByTestId('booking-total')).toHaveTextContent('₹49.99');
   });
 
   it('updates the total as the ticket count changes', async () => {
     await openCheckout();
     await setTickets('3');
-    expect(screen.getByTestId('booking-total')).toHaveTextContent('$149.97');
+    expect(screen.getByTestId('booking-total')).toHaveTextContent('₹149.97');
   });
 
   it.each([
@@ -276,7 +276,7 @@ describe('checkout: details step', () => {
     expect(screen.getByLabelText(/full name/i)).toHaveFocus();
     expect(screen.getByLabelText(/email/i)).toHaveValue('asha@example.com');
     expect(screen.getByLabelText(/phone/i)).toHaveValue('');
-    expect(screen.getByTestId('booking-total')).toHaveTextContent('$99.98');
+    expect(screen.getByTestId('booking-total')).toHaveTextContent('₹99.98');
   });
 
   it('shows what is wrong and stays on the step', async () => {
@@ -347,7 +347,7 @@ describe('checkout: review and confirm', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: /you're going/i })).toBeInTheDocument();
     expect(screen.getByText(bookingReference(BOOKING_ID))).toBeInTheDocument();
-    expect(screen.getByText('$149.97')).toBeInTheDocument();
+    expect(screen.getByText('₹149.97')).toBeInTheDocument();
     expect(screen.getByText('Ravi Kumar')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /view my bookings/i })).toHaveAttribute('href', '/bookings');
     expect(seen).toEqual({ body: { tickets: 3, attendee }, auth: `Bearer ${TOKEN}`, eventId: rock.id });

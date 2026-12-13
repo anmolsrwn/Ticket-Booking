@@ -48,11 +48,11 @@ describe('upcoming events', () => {
     const first = await screen.findByRole('article', { name: 'Rock Night' });
     expect(first).toHaveTextContent('City Arena');
     expect(first).toHaveTextContent(/concert/i);
-    expect(first).toHaveTextContent('$49.99');
+    expect(first).toHaveTextContent('₹49.99');
     expect(first).toHaveTextContent('200 seats left');
     expect(within(first).getByText((_, el) => el?.tagName === 'TIME')).toHaveAttribute('datetime', rock.startsAt);
 
-    expect(card('Dev Summit')).toHaveTextContent('$150.00');
+    expect(card('Dev Summit')).toHaveTextContent('₹150');
     expect(card('Dev Summit')).toHaveTextContent('3 seats left');
   });
 

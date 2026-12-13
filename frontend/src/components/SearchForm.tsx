@@ -107,7 +107,7 @@ export function SearchForm({ initial = null, onSearch, onClear }: SearchFormProp
         <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-4 md:grid-cols-4">
           <FormField label="From" type="date" value={fields.from} error={errors.from} onChange={set('from')} />
           <FormField label="To" type="date" value={fields.to} error={errors.to} onChange={set('to')} />
-          <FormField label="Min price" inputMode="decimal" value={fields.minPrice} error={errors.minPrice} onChange={set('minPrice')} placeholder="$0" />
+          <FormField label="Min price" inputMode="decimal" value={fields.minPrice} error={errors.minPrice} onChange={set('minPrice')} placeholder="₹0" />
           <FormField label="Max price" inputMode="decimal" value={fields.maxPrice} error={errors.maxPrice} onChange={set('maxPrice')} placeholder="No limit" />
         </div>
       )}

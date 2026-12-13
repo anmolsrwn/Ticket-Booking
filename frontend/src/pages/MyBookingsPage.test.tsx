@@ -59,7 +59,7 @@ describe('my bookings', () => {
     const first = await screen.findByRole('article', { name: 'Rock Night' });
     expect(first).toHaveTextContent('City Arena');
     expect(first).toHaveTextContent('2 tickets');
-    expect(first).toHaveTextContent('$99.98');
+    expect(first).toHaveTextContent('₹99.98');
     expect(first).toHaveTextContent(/confirmed/i);
     expect(row('Dev Summit')).toHaveTextContent(/cancelled/i);
     expect(row('Old Gig')).toHaveTextContent(/event has started/i);
